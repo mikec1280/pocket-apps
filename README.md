@@ -9,5 +9,6 @@ Small single-purpose phone web apps, hosted on GitHub Pages.
 | Mash-up | `mash-up/` | Deals two random things and gives you 60 seconds to invent something that combines them. Save the good ones. |
 | Two-minute reset | `two-minute-reset/` | Two minutes of slow breathing (in 4, out 6) while you drag your finger through rice paper like raking sand. Counts your resets. |
 | Today's one thing | `one-thing/` | Each morning, set the one thing that would make today a win. At night, tap done or not today. Each day is a little paper house; wins light its window, and the streak counts lit windows in a row. |
+| Mood Weather | `mood-weather/` | Once a day, log your mood as a weather (sunny, partly cloudy, rainy, stormy, foggy, rainbow) with an optional one-line note. The month shows as a watercolour forecast calendar with a little outlook summary. |
 
 Each app is one self-contained `index.html` with a manifest, icons and a small service worker so it can be added to a phone's home screen and works offline. Everything a person saves stays in their own browser (localStorage); there is no server and no accounts.
