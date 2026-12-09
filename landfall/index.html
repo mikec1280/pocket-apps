@@ -72,6 +72,38 @@
   body.icon #app > :not(#stage), body.icon #watchTag { display: none !important; }
   body.icon #stage { margin: 0; border: 0; box-shadow: none; }
   body.icon #app { max-width: none; padding: 0; }
+
+  /* ---- style: Projection-Mapped Model. A dark room, a white model, type kept light. ---- */
+  #m { width: 100%; height: auto; display: none; }
+  body.style-model { background: #07080a; --acc: #ffb347; font: 400 15px/1.4 "Inter Tight", "Helvetica Neue", "Segoe UI", system-ui, sans-serif; }
+  body.style-model #c { display: none; } body.style-model #m { display: block; }
+  body.style-model .win { background: none; box-shadow: none; border: 0; border-radius: 0; text-shadow: none; color: #e9e9e6; padding: 6px 16px; }
+  body.style-model #eraName { font-weight: 200; font-size: 38px; letter-spacing: 0; text-transform: none; line-height: 1.05; }
+  body.style-model #year, body.style-model #next, body.style-model #watchTag, body.style-model #trouble { font: 400 12px/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .5px; }
+  body.style-model #next { color: #9a9ba0; }
+  body.style-model .bar { height: 3px; border: 0; padding: 0; background: #2a2b30; }
+  body.style-model .bar i { background: var(--acc); }
+  body.style-model #trouble { color: #ff6a5c; } body.style-model #trouble .bar i { background: #ff4a3c; }
+  body.style-model #stage { margin: 0; border: 0; box-shadow: none; background: none; }
+  body.style-model #watchTag { background: none; color: var(--acc); left: 16px; top: 8px; }
+  body.style-model .dlg { min-height: 64px; justify-content: center; }
+  body.style-model .dlg canvas { display: none; }
+  body.style-model #say { text-align: center; min-height: 42px; color: #d8d8d4; }
+  body.style-model #say:after { content: ""; }
+  body.style-model button { background: transparent; color: #f3f3f1; border: 1px solid #f3f3f1; border-radius: 999px; box-shadow: none; font-weight: 500; }
+  body.style-model button:active { transform: none; opacity: .7; box-shadow: none; }
+  body.style-model .btns { margin: 6px 16px 4px; } body.style-model .small { margin: 10px 16px 14px; }
+  body.style-model #main { background: var(--acc); border-color: var(--acc); color: #07080a; font-weight: 600; text-transform: none; letter-spacing: 0; }
+  body.style-model #main.stop { background: transparent; color: #f3f3f1; border-color: #f3f3f1; }
+  body.style-model .small button { background: transparent; border-color: #3a3b40; color: #b9bac0; }
+  body.style-model .sheet .win { background: #111216; border: 1px solid #2a2b30; padding: 18px; font-weight: 400; }
+  body.style-model .sheet h2 { font-weight: 300; font-size: 24px; text-transform: none; letter-spacing: 0; }
+  body.style-model .chips button.none { background: var(--acc); border-color: var(--acc); color: #07080a; text-shadow: none; }
+  body.style-model .danger { border: 0; color: #ff6a5c; }
+  .pick { display: block; width: calc(100% - 8px); margin: 10px 4px; text-align: left; padding: 12px; }
+  .pick small { display: block; font-size: 12px; opacity: .8; font-weight: 400; margin-top: 3px; }
+  .pick[disabled] { opacity: .45; }
+  .pick.on:before { content: "\2713  "; }
 </style>
 </head>
 <body class="skin0">
@@ -82,10 +114,10 @@
     <div id="next"></div>
     <div id="trouble"><span id="troubleName"></span><div class="bar"><i id="troubleBar"></i></div></div>
   </div>
-  <div id="stage"><canvas id="c" width="180" height="200" aria-label="Your settlement"></canvas><div id="watchTag"></div></div>
+  <div id="stage"><canvas id="c" width="180" height="200" aria-label="Your settlement"></canvas><canvas id="m" width="720" height="800" aria-label="Your settlement as a white model"></canvas><div id="watchTag"></div></div>
   <div class="win dlg"><canvas id="face" width="16" height="16"></canvas><p id="say"></p></div>
   <div class="btns"><button id="main">Put the phone down</button></div>
-  <div class="small"><button id="bHow">How it works</button><button id="bLog">Chronicle</button></div>
+  <div class="small"><button id="bHow">How it works</button><button id="bStyle">Style</button><button id="bLog">Chronicle</button></div>
 </div>
 
 <div class="sheet" id="back"><div class="win">
@@ -105,6 +137,13 @@
   <p>One watch counts up to 2 hours, then the crew rests until you start another. Tap <b>I'm back</b> before you use your phone on purpose and nothing is held against you. Everything is saved on this phone only.</p>
   <button class="close" data-close>Got it</button>
   <button class="danger" id="reset">Start over with a new land</button>
+</div></div>
+
+<div class="sheet" id="styles"><div class="win">
+  <h2>Style</h2>
+  <p>Same city, different look. Your progress stays the same.</p>
+  <div id="picks"></div>
+  <button class="close" data-close>Close</button>
 </div></div>
 
 <div class="sheet" id="chron"><div class="win">
@@ -142,6 +181,7 @@ var TROUBLE = [
   ['Deepfake elections', 'The drone war', 'The nanobot flu']
 ];
 var LOSS = [0.5, 1, 2, 3];
+var ACCHEX = ['#ffb347', '#ff8a5c', '#ff6f91', '#d65db1', '#8f6bff', '#3d8bff', '#5ff3ff'];
 
 var S = load();
 function load() {
@@ -151,7 +191,9 @@ function load() {
   return d;
 }
 var demo = Q.get('demo'); // era,fraction,trouble  (for screenshots; never saved)
-if (demo) { var dp = demo.split(',').map(Number); var e0 = ERAS[dp[0]], e1 = ERAS[dp[0] + 1]; S = { v: 1, min: e0.at + (dp[1] || 0) * ((e1 ? e1.at : e0.at + 1500) - e0.at), trouble: dp[2] || 0, best: dp[0], total: 0, phone: 0, watch: null, log: [], seenHelp: true }; }
+if (!S.style) S.style = 'model';
+if (demo) { var dp = demo.split(',').map(Number); var e0 = ERAS[dp[0]], e1 = ERAS[dp[0] + 1]; S = { v: 1, min: e0.at + (dp[1] || 0) * ((e1 ? e1.at : e0.at + 1500) - e0.at), trouble: dp[2] || 0, best: dp[0], total: 0, phone: 0, watch: null, log: [], seenHelp: true, style: S.style }; }
+if (Q.get('style')) S.style = Q.get('style');
 function save() { if (demo) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 function eraOf(m) { var e = 0; for (var i = 0; i < ERAS.length; i++) if (m >= ERAS[i].at) e = i; return e; }
@@ -271,7 +313,8 @@ function say(t) {
 var lastSave = 0;
 function ui(force) {
   var e = eraOf(S.min), nx = ERAS[e + 1], st = stageOf(S.trouble);
-  document.body.className = (e === 0 ? 'skin0' : e < 3 ? 'skin1' : 'skin2') + (Q.has('icon') ? ' icon' : '');
+  document.body.className = (S.style === 'model' ? 'style-model' : e === 0 ? 'skin0' : e < 3 ? 'skin1' : 'skin2') + (Q.has('icon') ? ' icon' : '');
+  document.body.style.setProperty('--acc', ACCHEX[e]);
   document.getElementById('eraName').textContent = ERAS[e].name;
   document.getElementById('year').textContent = 'Year ' + (1 + Math.floor(S.min / 3));
   var f = nx ? (S.min - ERAS[e].at) / (nx.at - ERAS[e].at) : 1;
@@ -295,6 +338,24 @@ function ui(force) {
 /* sheets */
 function open(id) { document.getElementById(id).classList.add('on'); }
 Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.onclick = function () { b.closest('.sheet').classList.remove('on'); S.seenHelp = true; save(); }; });
+var STYLES = [
+  ['model', 'Projection-Mapped Model', 'A white model in a dark room. The colour of the light shows how old each building is.', true],
+  ['pixel', '16-bit Pixel RPG', 'The original. Colours get richer as the ages pass.', true],
+  ['tilt', 'Tilt-Shift Miniature', 'Coming next.', false],
+  ['memphis', 'Memphis Diorama', 'Coming next.', false],
+  ['glass', 'Glass Product Render', 'Coming next.', false],
+  ['map', '3D Map Explainer', 'Coming next.', false]
+];
+function picks() {
+  var box = document.getElementById('picks'); box.innerHTML = '';
+  STYLES.forEach(function (st) {
+    var b = document.createElement('button'); b.className = 'pick' + (S.style === st[0] ? ' on' : ''); b.disabled = !st[3];
+    b.appendChild(document.createTextNode(st[1])); var sm = document.createElement('small'); sm.textContent = st[2]; b.appendChild(sm);
+    b.onclick = function () { S.style = st[0]; save(); ui(true); draw(); picks(); };
+    box.appendChild(b);
+  });
+}
+document.getElementById('bStyle').onclick = function () { picks(); open('styles'); };
 document.getElementById('bHow').onclick = function () { open('how'); };
 document.getElementById('bLog').onclick = function () {
   document.getElementById('stats').textContent = 'Off your phone: ' + fmt(S.total) + '. Phone time owned up to: ' + fmt(S.phone) + '. Furthest age: ' + ERAS[S.best].name + '.';
@@ -441,9 +502,95 @@ function depth(e, st) {
   rows.forEach(function (r, y) { for (var x = 0; x < 16; x++) if (col[r[x]]) { f.fillStyle = col[r[x]]; f.fillRect(x, y, 1, 1); } });
 })();
 
+
+/* ---------- style: Projection-Mapped Model. The model is white; colour is light thrown onto it. ---------- */
+var mg = document.getElementById('m').getContext('2d'); mg.scale(2, 2);
+var ACC = ACCHEX.map(hex), RED = [255, 60, 44], TW = 50, TH = 25, ZH = 21, OY = 214, mframe = 0, house = 0.46;
+function iso(x, y, z) { return [180 + (x - y) * TW / 2, OY + (x + y) * TH / 2 - z * ZH]; }
+function poly(pts, css) { mg.fillStyle = css; mg.beginPath(); mg.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) mg.lineTo(pts[i][0], pts[i][1]); mg.closePath(); mg.fill(); }
+function lit(k, ndl, pr, inten) { var a = 243 * house * k, b = (0.42 + 0.58 * ndl) * inten; return 'rgb(' + Math.min(255, a + pr[0] * b | 0) + ',' + Math.min(255, a + pr[1] * b | 0) + ',' + Math.min(255, a + pr[2] * b | 0) + ')'; }
+function mbox(x0, y0, x1, y1, z0, z1, pr, it) {
+  poly([iso(x0, y1, z1), iso(x1, y1, z1), iso(x1, y1, z0), iso(x0, y1, z0)], lit(0.62, 0.95, pr, it));
+  poly([iso(x1, y0, z1), iso(x1, y1, z1), iso(x1, y1, z0), iso(x1, y0, z0)], lit(0.8, 0.2, pr, it));
+  poly([iso(x0, y0, z1), iso(x1, y0, z1), iso(x1, y1, z1), iso(x0, y1, z1)], lit(1, 0.8, pr, it));
+}
+function mpyr(x0, y0, x1, y1, z0, z1, pr, it) {
+  var a = iso((x0 + x1) / 2, (y0 + y1) / 2, z1);
+  poly([iso(x0, y0, z0), iso(x1, y0, z0), a], lit(0.95, 0.6, pr, it)); poly([iso(x0, y0, z0), iso(x0, y1, z0), a], lit(0.9, 0.7, pr, it));
+  poly([iso(x1, y0, z0), iso(x1, y1, z0), a], lit(0.78, 0.2, pr, it)); poly([iso(x0, y1, z0), iso(x1, y1, z0), a], lit(0.64, 0.95, pr, it));
+}
+var NP = 30, RANK = [], UPG = [], prevSig = [], flash = [];
+(function () { var a = [], b = [], i; for (i = 0; i < NP; i++) { a.push(i); b.push(i); } a.sort(function (p, q) { return rnd(p + 7) - rnd(q + 7); }); b.sort(function (p, q) { return rnd(p + 300) - rnd(q + 300); }); for (i = 0; i < NP; i++) { RANK[a[i]] = i; UPG[b[i]] = i; flash[i] = 0; } })();
+var CNT = [8, 13, 18, 23, 27, 30, 30];
+function parts(e, i) { // massing only: boxes, pyramids, thin columns
+  var s = rnd(i * 3.1 + e * 7), v = i % 5, h;
+  if (e === 0) return [['p', 0.3, 0, 0.35]];
+  if (e === 1) return [['b', 0.22, 0, 0.3], ['p', 0.2, 0.3, 0.52]];
+  if (e === 2) return v === 0 ? [['b', 0.36, 0, 0.9], ['p', 0.33, 0.9, 1.2]] : i === 13 ? [['b', 0.26, 0, 0.6], ['p', 0.26, 0.6, 1.5]] : [['b', 0.2, 0, 0.38], ['p', 0.18, 0.38, 0.64]];
+  if (e === 3) return i === 13 ? [['b', 0.1, 0, 1], ['b', 0.28, 1, 2.3], ['p', 0.28, 2.3, 3]] : v === 0 ? [['b', 0.32, 0, 1.5 + s], ['b', 0.27, 1.5 + s, 1.68 + s]] : [['b', 0.16, 0, 0.6], ['p', 0.14, 0.6, 0.92]];
+  if (e === 4) return v < 2 ? [['b', 0.08, 0, 0.55], ['c', 0.72, 0.3, 0.07, 0, 1.8 + s]] : [['b', 0.16, 0, 0.8 + s * 0.6], ['p', 0.16, 0.8 + s * 0.6, 1.05 + s * 0.6]];
+  if (e === 5) { h = 1.5 + s * 3; return [['b', 0.12, 0, h * 0.65], ['b', 0.2, h * 0.65, h], ['c', 0.5, 0.5, 0.03, h, h + 0.5]]; }
+  h = 2.8 + s * 3.4; return [['b', 0.14, 0, h * 0.5], ['b', 0.22, h * 0.5, h * 0.8], ['b', 0.3, h * 0.8, h], ['p', 0.3, h, h + 0.9]];
+}
+function dot(x, y, z, r, css) { var p = iso(x, y, z); mg.fillStyle = css; mg.beginPath(); mg.arc(p[0], p[1], r, 0, 7); mg.fill(); }
+function model() {
+  var e = eraOf(S.min), nx = ERAS[e + 1], f = nx ? (S.min - ERAS[e].at) / (nx.at - ERAS[e].at) : 1, st = stageOf(S.trouble), i, k, p, q;
+  mframe++; house += ((S.watch ? 0.3 : 0.46) - (st === 3 ? 0.06 : 0) - house) * 0.08;
+  var acc = ACC[e], accS = acc.join(',');
+  var bg = mg.createRadialGradient(180, 250, 20, 180, 250, 330); bg.addColorStop(0, '#191a20'); bg.addColorStop(1, '#040405'); mg.fillStyle = bg; mg.fillRect(0, 0, 360, 400);
+  // the throw of the projector through the dust
+  var beam = mg.createLinearGradient(40, 0, 180, 300); beam.addColorStop(0, 'rgba(' + accS + ',0.10)'); beam.addColorStop(1, 'rgba(' + accS + ',0.0)');
+  p = iso(0, 6, 0); q = iso(6, 0, 0); poly([[20, -10], [70, -10], q, p], beam);
+  // plinth, the spill of light on it, the plate, the water
+  mbox(-0.8, -0.8, 6.8, 6.8, -9, -0.14, [0, 0, 0], 0);
+  mg.fillStyle = '#16171c'; p = [iso(-0.8, -0.8, -0.14), iso(6.8, -0.8, -0.14), iso(6.8, 6.8, -0.14), iso(-0.8, 6.8, -0.14)]; poly(p, '#16171c');
+  poly([iso(-0.8, 6.8, -0.14), iso(6.8, 6.8, -0.14), iso(6.8, 6.8, -9), iso(-0.8, 6.8, -9)], '#0c0d10'); poly([iso(6.8, -0.8, -0.14), iso(6.8, 6.8, -0.14), iso(6.8, 6.8, -9), iso(6.8, -0.8, -9)], '#111216');
+  mg.save(); p = iso(3, 3, -0.14); mg.translate(p[0], p[1]); mg.scale(1, 0.5); var sp = mg.createRadialGradient(0, 0, 120, 0, 0, 205); sp.addColorStop(0, 'rgba(' + accS + ',0.32)'); sp.addColorStop(1, 'rgba(' + accS + ',0)'); mg.fillStyle = sp; mg.beginPath(); mg.arc(0, 0, 205, 0, 7); mg.fill(); mg.restore();
+  mbox(0, 0, 6, 6, -0.14, 0, acc, 0.2);
+  poly([iso(0, 0, 0), iso(1, 0, 0), iso(1, 6, 0), iso(0, 6, 0)], 'rgb(' + (30 + 40 * house | 0) + ',' + (40 + 50 * house | 0) + ',' + (62 + 60 * house | 0) + ')');
+  mg.strokeStyle = 'rgba(120,190,255,0.35)'; mg.lineWidth = 0.7;
+  for (i = 0; i < 9; i++) { var wy = (i * 0.7 + mframe * 0.006) % 6, wx = 0.15 + rnd(i) * 0.5; p = iso(wx, wy, 0); q = iso(wx + 0.25, wy, 0); mg.beginPath(); mg.moveTo(p[0], p[1]); mg.lineTo(q[0], q[1]); mg.stroke(); }
+  if (e < 4) { var sy = 2.4 + Math.sin(mframe * 0.02) * 0.3; mbox(0.3, sy, 0.7, sy + 0.9, 0, 0.14, acc, 0.5); mpyr(0.36, sy + 0.2, 0.64, sy + 0.7, 0.14, 0.75, [255, 255, 255], 0.5); }
+  // streets drawn in light, and the small lights that walk or drive along them
+  if (e >= 2) { mg.strokeStyle = 'rgba(' + accS + ',' + (e >= 4 ? 0.4 : 0.2) + ')'; mg.lineWidth = e >= 4 ? 1 : 0.6; for (k = 1; k <= 6; k++) { p = iso(k, 0, 0); q = iso(k, 6, 0); mg.beginPath(); mg.moveTo(p[0], p[1]); mg.lineTo(q[0], q[1]); mg.stroke(); if (k < 6) { p = iso(1, k, 0); q = iso(6, k, 0); mg.beginPath(); mg.moveTo(p[0], p[1]); mg.lineTo(q[0], q[1]); mg.stroke(); } } }
+  var folk = st === 3 ? 3 : 5 + e * 3;
+  for (i = 0; i < folk; i++) { var ln = 1 + (i % 5), t = ((mframe * (0.004 + rnd(i) * 0.006) * (e >= 5 ? 2.5 : 1) * (i % 2 ? 1 : -1) + rnd(i + 20) * 5) % 5 + 5) % 5; if (i % 3) dot(1 + t, ln + 0.0, 0, e >= 5 ? 1.3 : 1, e >= 5 ? (i % 2 ? 'rgba(255,240,200,.95)' : 'rgba(255,90,80,.95)') : 'rgba(255,255,255,.8)'); else dot(ln + 1 > 6 ? 6 : ln + 1, 1 + t * 5 / 5, 0, 1, 'rgba(255,255,255,.8)'); }
+  // buildings, back to front
+  var occ = (e ? CNT[e - 1] : 3) + (CNT[e] - (e ? CNT[e - 1] : 3)) * f, order = [];
+  for (i = 0; i < NP; i++) order.push(i);
+  order.sort(function (a, b) { return ((a / 6 | 0) + a % 6) - ((b / 6 | 0) + b % 6); });
+  order.forEach(function (i) {
+    var px = 1 + (i / 6 | 0), py = i % 6, on = RANK[i] < occ, be = UPG[i] < f * NP || e === 0 ? e : e - 1;
+    var ruined = st >= 2 && rnd(i + 41) < (st === 3 ? 0.35 : 0.12), bad = rnd(i + 99) < [0, 0.2, 0.45, 0.8][st];
+    var sig = on ? be * 10 + (ruined ? 1 : 0) : -1; if (prevSig[i] !== undefined && prevSig[i] !== sig) flash[i] = 10; prevSig[i] = sig; if (flash[i] > 0) flash[i]--;
+    if (!on) return;
+    var pr = bad ? RED : ACC[be], it = bad ? 0.7 + 0.2 * Math.sin(mframe * 0.5 + i) : 0.66, fl = flash[i] / 10;
+    if (fl) { pr = [pr[0] + (255 - pr[0]) * fl, pr[1] + (255 - pr[1]) * fl, pr[2] + (255 - pr[2]) * fl]; it += fl * 0.5; }
+    var zs = ruined ? 0.2 : 1;
+    parts(be, i).forEach(function (a) {
+      if (a[0] === 'b') mbox(px + a[1], py + a[1], px + 1 - a[1], py + 1 - a[1], a[2] * zs, a[3] * zs, pr, it);
+      else if (a[0] === 'p') mpyr(px + a[1], py + a[1], px + 1 - a[1], py + 1 - a[1], a[2] * zs, a[3] * zs, pr, it);
+      else mbox(px + a[1] - a[3], py + a[2] - a[3], px + a[1] + a[3], py + a[2] + a[3], a[4] * zs, a[5] * zs, pr, it);
+    });
+  });
+  // flying cars: lights with tails, above the roofs
+  if (e === 6) for (i = 0; i < 8; i++) { var d = i % 2 ? 1 : -1, ft = ((mframe * (0.02 + i * 0.004) * d + i * 1.7) % 7 + 7) % 7 - 0.5, fz = 5 + (i * 0.6) % 3.4, fy = 0.5 + (i * 1.3) % 5, c = i % 3 ? '95,243,255' : '255,120,200';
+    p = i % 2 ? iso(ft, fy, fz) : iso(1 + fy, ft, fz); q = i % 2 ? iso(ft - d * 1.1, fy, fz) : iso(1 + fy, ft - d * 1.1, fz);
+    var tg = mg.createLinearGradient(p[0], p[1], q[0], q[1]); tg.addColorStop(0, 'rgba(' + c + ',.9)'); tg.addColorStop(1, 'rgba(' + c + ',0)'); mg.strokeStyle = tg; mg.lineWidth = 2; mg.beginPath(); mg.moveTo(p[0], p[1]); mg.lineTo(q[0], q[1]); mg.stroke(); mg.fillStyle = '#fff'; mg.fillRect(p[0] - 1.5, p[1] - 1.5, 3, 3); }
+  // room: vignette, quiet identity label, legend
+  var vg = mg.createRadialGradient(180, 230, 150, 180, 230, 300); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.7)'); mg.fillStyle = vg; mg.fillRect(0, 0, 360, 400);
+  if (Q.has('icon')) return;
+  mg.font = '9px ui-monospace, Menlo, Consolas, monospace'; mg.textBaseline = 'alphabetic';
+  mg.fillStyle = '#7d7e84'; mg.textAlign = 'right'; mg.fillText('LIGHT = AGE OF EACH BUILDING', 344, 20);
+  for (i = 0; i <= e; i++) { mg.fillStyle = ACCHEX[i]; mg.fillRect(344 - (e + 1) * 14 + i * 14, 26, 13, 3); }
+  mg.fillStyle = '#7d7e84'; mg.fillText('OLD', 344 - (e + 1) * 14 - 5, 31); if (st) { mg.fillStyle = '#ff6a5c'; mg.fillText('RED = TROUBLE', 344, 44); }
+  mg.textAlign = 'left';
+}
+function draw() { if (S.style === 'model') model(); else scene(); }
+var beat = 0;
 if (S.watch && !document.hidden) comeBack(Date.now());
-ui(true); scene();
-setInterval(function () { if (!document.hidden) scene(); }, 125);
+ui(true); draw();
+setInterval(function () { if (document.hidden) return; beat++; if (S.style === 'model') model(); else if (beat % 2 === 0) scene(); }, 62);
 setInterval(tick, 1000);
 if (!S.seenHelp && !Q.has('icon')) open('how');
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
