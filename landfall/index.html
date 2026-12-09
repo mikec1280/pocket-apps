@@ -104,6 +104,13 @@
   .pick small { display: block; font-size: 12px; opacity: .8; font-weight: 400; margin-top: 3px; }
   .pick[disabled] { opacity: .45; }
   .pick.on:before { content: "\2713  "; }
+  #bCheck { flex: 1; background: #333c57; color: var(--white); padding: 11px 8px; font-size: 14px; }
+  body.style-model #bCheck { background: transparent; border-color: var(--acc); color: var(--acc); }
+  #cStatus { min-height: 40px; }
+  .fix { display: none; gap: 8px; align-items: center; margin: 4px 4px 10px; font-size: 14px; }
+  .fix.on { display: flex; }
+  .fix input { width: 64px; font: inherit; padding: 8px; border: 2px solid currentColor; background: transparent; color: inherit; border-radius: 6px; }
+  .lim { display: flex; gap: 8px; margin: 4px 4px 12px; } .lim button { flex: 1; padding: 9px 2px; font-size: 13px; opacity: .55; } .lim button.on { opacity: 1; }
 </style>
 </head>
 <body class="skin0">
@@ -117,6 +124,7 @@
   <div id="stage"><canvas id="c" width="180" height="200" aria-label="Your settlement"></canvas><canvas id="m" width="720" height="800" aria-label="Your settlement as a white model"></canvas><div id="watchTag"></div></div>
   <div class="win dlg"><canvas id="face" width="16" height="16"></canvas><p id="say"></p></div>
   <div class="btns"><button id="main">Put the phone down</button></div>
+  <div class="btns"><button id="bCheck">Daily check-in</button></div>
   <div class="small"><button id="bHow">How it works</button><button id="bStyle">Style</button><button id="bLog">Chronicle</button></div>
 </div>
 
@@ -134,9 +142,25 @@
   <p>That is time off your phone, added up. About three hours a day gets you to the Industrial age in three or four days and to the Future in about two and a half weeks.</p>
   <p><b>Trouble.</b> Phone time during a watch stirs up trouble that fits the age: a feud, a siege, a plague. The longer you scroll, the worse it gets and the faster the city shrinks. An hour of trouble and the city collapses back to the age before. Time off the phone heals it.</p>
   <p><b>The honest part.</b> A web page cannot see your other apps. It only knows whether this page is in front. A locked screen and Instagram look the same to it. So when you come back, it asks how much of that time you spent on your phone, and takes your word for it.</p>
+  <p><b>Proof, if you want it.</b> Daily check-in reads the total from a screenshot of yesterday's Screen Time, right on this phone. Under your limit, the city gets a bonus of up to 2 hours of building. Over it, trouble.</p>
   <p>One watch counts up to 2 hours, then the crew rests until you start another. Tap <b>I'm back</b> before you use your phone on purpose and nothing is held against you. Everything is saved on this phone only.</p>
   <button class="close" data-close>Got it</button>
   <button class="danger" id="reset">Start over with a new land</button>
+</div></div>
+
+<div class="sheet" id="census"><div class="win">
+  <h2>Daily check-in</h2>
+  <p>Once a day, show yesterday's Screen Time. Every minute under your limit builds. Every minute over brings trouble.</p>
+  <p>Your daily limit:</p>
+  <div class="lim" id="lim"></div>
+  <p style="font-size:13px">On iPhone: Settings, Screen Time, See All App &amp; Website Activity, Day, then swipe to yesterday and take a screenshot. The picture is read on this phone and is never uploaded.</p>
+  <input type="file" id="shot" accept="image/*" hidden>
+  <button class="close" id="pickShot">Choose the screenshot</button>
+  <p id="cStatus"></p>
+  <div class="fix" id="fix"><input id="fh" type="number" min="0" max="23" inputmode="numeric" aria-label="hours"> h <input id="fm" type="number" min="0" max="59" inputmode="numeric" aria-label="minutes"> m</div>
+  <button class="close" id="cYes" hidden>Yes, count it</button>
+  <button class="danger" id="cNo" hidden>That number is wrong</button>
+  <button class="close" data-close>Close</button>
 </div></div>
 
 <div class="sheet" id="styles"><div class="win">
@@ -355,6 +379,92 @@ function picks() {
     box.appendChild(b);
   });
 }
+/* ---------- daily check-in: read the Screen Time total from a screenshot, on this phone ---------- */
+function dayKey(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+var MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+function hasDate(text, d) { var m = MONTHS[d.getMonth()], n = d.getDate(); return new RegExp('\\b' + m.slice(0, 3) + '[a-z]*\\.?\\s+' + n + '\\b').test(text) || new RegExp('\\b' + n + '\\s+' + m.slice(0, 3)).test(text); }
+function readTotal(lines) { // the daily total is the tallest time on the page
+  var best = null, re = /(\d{1,2})\s*h(?:rs?|ours?)?\.?\s*(?:(\d{1,2})\s*m(?:ins?)?)?|(\d{1,2})\s*m(?:ins?)?\b/i;
+  lines.forEach(function (l) {
+    var t = l.text.replace(/[|\n]/g, ' ').trim(), m = re.exec(t); if (!m || /average|limit|pickups|notifications/i.test(t)) return;
+    var mins = m[3] !== undefined ? +m[3] : +m[1] * 60 + (+m[2] || 0), h = l.bbox.y1 - l.bbox.y0;
+    if (mins <= 24 * 60 && (!best || h > best.h)) best = { h: h, mins: mins };
+  });
+  return best ? best.mins : null;
+}
+var pend = null, ocrLoad = null;
+function cSay(t) { document.getElementById('cStatus').textContent = t; }
+function cButtons(yes, no) { document.getElementById('cYes').hidden = !yes; document.getElementById('cNo').hidden = !no; }
+function limits() {
+  var box = document.getElementById('lim'); box.innerHTML = '';
+  [120, 180, 240, 300].forEach(function (m) { var b = document.createElement('button'); b.textContent = m / 60 + ' hours'; if ((S.limit || 240) === m) b.className = 'on'; b.onclick = function () { S.limit = m; save(); limits(); }; box.appendChild(b); });
+}
+document.getElementById('bCheck').onclick = function () {
+  limits(); pend = null; cButtons(false, false); document.getElementById('fix').classList.remove('on');
+  cSay(S.lastCheck ? 'Last check-in counted: ' + S.lastCheck + '.' : '');
+  open('census');
+};
+document.getElementById('pickShot').onclick = function () { document.getElementById('shot').click(); };
+document.getElementById('shot').onchange = function () {
+  var f = this.files && this.files[0]; this.value = ''; if (!f) return;
+  cButtons(false, false); document.getElementById('fix').classList.remove('on'); cSay('Reading the screenshot. The first time takes a little while.');
+  if (!ocrLoad) ocrLoad = new Promise(function (ok, bad) { var sc = document.createElement('script'); sc.src = 'ocr/tesseract.min.js'; sc.onload = ok; sc.onerror = bad; document.head.appendChild(sc); });
+  ocrLoad.then(function () { return prep(f); }).then(function (cv2) {
+    return Tesseract.createWorker('eng', 1, { workerPath: 'ocr/worker.min.js', corePath: 'ocr/', langPath: 'ocr/', workerBlobURL: false }).then(function (w) {
+      // big headline numbers are missed at full size, so read a small copy too
+      var sm = document.createElement('canvas'); sm.width = cv2.width * 0.4 | 0; sm.height = cv2.height * 0.4 | 0; sm.getContext('2d').drawImage(cv2, 0, 0, sm.width, sm.height);
+      return w.recognize(cv2).then(function (r1) { return w.setParameters({ tessedit_pageseg_mode: '11' }).then(function () { return w.recognize(sm); }).then(function (r2) { w.terminate(); return [r1.data, r2.data]; }); });
+    });
+  }).then(function (r) { judge(r[0], r[1]); }).catch(function () { ocrLoad = null; cSay('I could not read that here. You can type the total instead.'); manual(null); });
+};
+function prep(file) { // shrink big screenshots, and turn dark mode into dark text on white
+  return new Promise(function (ok, bad) {
+    var img = new Image(); img.onload = function () {
+      var k = Math.min(1, 1300 / img.width), c2 = document.createElement('canvas'); c2.width = img.width * k | 0; c2.height = img.height * k | 0;
+      var x = c2.getContext('2d'); x.drawImage(img, 0, 0, c2.width, c2.height);
+      var id = x.getImageData(0, 0, c2.width, c2.height), d = id.data, sum = 0, i;
+      for (i = 0; i < d.length; i += 400) sum += d[i] + d[i + 1] + d[i + 2];
+      var dark = sum / (d.length / 400) / 3 < 110, r, g2, b2;
+      for (i = 0; i < d.length; i += 4) { r = d[i]; g2 = d[i + 1]; b2 = d[i + 2]; if (Math.max(r, g2, b2) - Math.min(r, g2, b2) > 60) r = g2 = b2 = dark ? 0 : 255; /* charts and icons are coloured, the words are not */ if (dark) { r = 255 - r; g2 = 255 - g2; b2 = 255 - b2; } d[i] = r; d[i + 1] = g2; d[i + 2] = b2; }
+      x.putImageData(id, 0, 0);
+      URL.revokeObjectURL(img.src); ok(c2);
+    }; img.onerror = bad; img.src = URL.createObjectURL(file);
+  });
+}
+function judge(data, small) {
+  var text = ((data.text || '') + ' ' + (small.text || '')).toLowerCase(), now = new Date(), yest = new Date(now.getTime() - 864e5), day = null, label = '';
+  if (/yesterday/.test(text) || hasDate(text, yest)) { day = dayKey(yest); label = 'yesterday'; }
+  else if (/today/.test(text) || hasDate(text, now)) {
+    if (now.getHours() < 20 && !demoTime) { cSay('That screenshot is for today, and today is not over. Swipe to yesterday, or come back after 8 pm.'); return; }
+    day = dayKey(now); label = 'today';
+  }
+  if (!day) { cSay('I cannot tell which day that is. It needs to show Yesterday, or yesterday\'s date.'); return; }
+  if (S.lastDay && day <= S.lastDay) { cSay('That day is already counted. One check-in per day.'); return; }
+  var lines = []; (data.lines || []).forEach(function (l) { lines.push(l); });
+  (small.lines || []).forEach(function (l) { lines.push({ text: l.text, bbox: { y0: l.bbox.y0 / 0.4, y1: l.bbox.y1 / 0.4 } }); });
+  var mins = readTotal(lines);
+  pend = { day: day, label: label, mins: mins, typed: false };
+  if (mins === null) { cSay('I found ' + label + ' but could not read the total. Type it in.'); manual(null); return; }
+  cSay('I read ' + fmt(mins) + ' of screen time for ' + label + '. Is that right?'); cButtons(true, true);
+}
+var demoTime = Q.has('late');
+function manual(mins) {
+  if (!pend) { var y = new Date(Date.now() - 864e5); if (S.lastDay && dayKey(y) <= S.lastDay) { cSay('Yesterday is already counted. One check-in per day.'); return; } pend = { day: dayKey(y), label: 'yesterday', mins: null }; }
+  pend.typed = true; document.getElementById('fix').classList.add('on');
+  document.getElementById('fh').value = mins === null ? '' : Math.floor(mins / 60); document.getElementById('fm').value = mins === null ? '' : mins % 60;
+  cButtons(true, false);
+}
+document.getElementById('cNo').onclick = function () { cSay('Type the total for ' + pend.label + '.'); manual(pend.mins); };
+document.getElementById('cYes').onclick = function () {
+  if (!pend) return;
+  if (pend.typed) { var h = parseInt(document.getElementById('fh').value, 10) || 0, m = parseInt(document.getElementById('fm').value, 10) || 0; pend.mins = Math.min(24 * 60, h * 60 + m); }
+  var lim = S.limit || 240, diff = lim - pend.mins, how = pend.typed ? ' (typed)' : ' (from the screenshot)';
+  S.lastDay = pend.day; S.lastCheck = fmt(pend.mins) + ' for ' + pend.day + how;
+  note = null;
+  if (diff >= 0) { var bonus = Math.min(diff, 120); chron('Check-in' + how + ': ' + fmt(pend.mins) + ' on the phone, ' + fmt(diff) + ' under the limit.'); build(bonus); if (!note) note = 'Check-in done. ' + fmt(pend.mins) + ' on the phone, ' + fmt(diff) + ' under your limit. The crew built ' + fmt(bonus) + ' extra.'; }
+  else { var over = Math.min(-diff, 45); chron('Check-in' + how + ': ' + fmt(pend.mins) + ' on the phone, ' + fmt(-diff) + ' over the limit.'); phone(over); note = 'Check-in done. ' + fmt(-diff) + ' over your limit. ' + (note || ''); }
+  pend = null; save(); document.getElementById('census').classList.remove('on'); ui(true);
+};
 document.getElementById('bStyle').onclick = function () { picks(); open('styles'); };
 document.getElementById('bHow').onclick = function () { open('how'); };
 document.getElementById('bLog').onclick = function () {
