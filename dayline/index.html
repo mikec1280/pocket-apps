@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dayline</title>
+<meta name="description" content="One line, every dot. A new puzzle every day.">
+<meta name="theme-color" content="#E8ECE7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Dayline">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;600&family=Big+Shoulders+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: a page-a-day calendar leaf. Big date top-left, the week's seven finished
+     lines ruled off beneath it, the dot grid fills the rest, controls sit at the thumb.
+     The only loud thing on the page is the line, drawn in that weekday's ink. */
+  --paper: #E8ECE7;
+  --ink: #182126;
+  --muted: #5B676E;
+  --rule: #C3CCC6;
+  --dot: #8E9B99;
+  --d0: #2F4FB3; /* Monday    royal blue */
+  --d1: #0B7C77; /* Tuesday   teal */
+  --d2: #47762A; /* Wednesday moss */
+  --d3: #9E620A; /* Thursday  amber */
+  --d4: #C23828; /* Friday    vermilion */
+  --d5: #6A47B5; /* Saturday  violet */
+  --d6: #B32E66; /* Sunday    rose */
+  --accent: var(--d0);
+  --font-display: "Big Shoulders Display", "Big Shoulders", Oswald, "Arial Narrow", "Helvetica Neue", sans-serif;
+  --font-body: "Albert Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #11181C;
+    --ink: #E4EAE6;
+    --muted: #8D9AA0;
+    --rule: #2A363C;
+    --dot: #56656C;
+    --d0: #86A2FF;
+    --d1: #45CFC6;
+    --d2: #9FD06C;
+    --d3: #F2B84E;
+    --d4: #FF7F6B;
+    --d5: #B79CFF;
+    --d6: #FF8DB8;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #11181C;
+  --ink: #E4EAE6;
+  --muted: #8D9AA0;
+  --rule: #2A363C;
+  --dot: #56656C;
+  --d0: #86A2FF;
+  --d1: #45CFC6;
+  --d2: #9FD06C;
+  --d3: #F2B84E;
+  --d4: #FF7F6B;
+  --d5: #B79CFF;
+  --d6: #FF8DB8;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+.app {
+  height: 100%;
+  min-height: 520px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 14px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* top line: wordmark and sound switch */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mark {
+  margin: 0;
+  font: 900 17px/1 var(--font-display);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.mark i { font-style: normal; color: var(--accent); }
+.quiet {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 6px 0 6px 10px;
+  color: var(--muted);
+  font: 600 12px/1 var(--font-body);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.quiet[aria-pressed="true"] { color: var(--ink); }
+
+/* the calendar leaf: date on the left, streak on the right */
+.leaf { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.date { display: flex; align-items: flex-end; gap: 12px; min-width: 0; }
+.date-num {
+  font: 900 clamp(64px, 21vw, 92px)/.78 var(--font-display);
+  letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums;
+}
+.date-side { display: grid; gap: 2px; padding-bottom: 2px; min-width: 0; }
+.date-dow {
+  font: 700 24px/1 var(--font-display);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.date-meta { color: var(--muted); font-size: 13px; }
+.streak { text-align: right; display: grid; gap: 2px; padding-bottom: 2px; flex: none; }
+.streak-num {
+  font: 900 40px/.8 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.streak-label {
+  color: var(--muted);
+  font: 600 11px/1.2 var(--font-body);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+/* the week, ruled off like a calendar */
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  padding: 8px 0 6px;
+  margin: 0;
+  list-style: none;
+}
+.day { display: grid; justify-items: center; gap: 3px; }
+.day svg { width: 30px; height: 30px; display: block; overflow: visible; }
+.day span {
+  font: 600 11px/1 var(--font-body);
+  letter-spacing: .08em;
+  color: var(--muted);
+}
+.day.today span { color: var(--ink); box-shadow: 0 3px 0 -1px var(--accent); padding-bottom: 2px; }
+
+/* the board */
+.board { position: relative; flex: 1 1 auto; min-height: 200px; }
+.board svg {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+  outline: none;
+}
+.board svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.board svg.locked { cursor: default; }
+.b-dot { fill: var(--dot); }
+.b-dot.on { fill: var(--paper); }
+.b-wall { stroke: var(--ink); stroke-width: 9; stroke-linecap: round; }
+.b-line, .b-stuck {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 26;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.b-stuck { opacity: .3; }
+.b-start { fill: none; stroke: var(--accent); stroke-width: 5; }
+.b-head { fill: var(--accent); }
+.b-pulse { fill: none; stroke: var(--accent); stroke-width: 4; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.fresh .b-pulse { animation: pulse 2.2s ease-out infinite; }
+@keyframes pulse {
+  0% { opacity: .55; transform: scale(.75); }
+  70%, 100% { opacity: 0; transform: scale(1.55); }
+}
+
+/* status line and controls */
+.status { margin: 0; min-height: 2.8em; color: var(--ink); text-wrap: balance; }
+.status b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.controls { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.btn {
+  appearance: none;
+  min-height: 46px;
+  padding: 0 8px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font: 600 15px/1.1 var(--font-body);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.btn:active:not(:disabled) { background: var(--rule); }
+.btn:disabled { color: var(--muted); opacity: .55; cursor: default; }
+.btn.lead { border-color: var(--accent); color: var(--accent); }
+.btn.lead:disabled { border-color: var(--rule); color: var(--muted); }
+.btn:focus-visible, .quiet:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fresh .b-pulse { animation: none; opacity: .4; }
+}
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <div class="top">
+    <h1 class="mark">Day<i>line</i></h1>
+    <button class="quiet" id="sound" type="button" aria-pressed="false">Sound off</button>
+  </div>
+
+  <div class="leaf">
+    <div class="date" id="date">
+      <span class="date-num" id="date-num">1</span>
+      <span class="date-side">
+        <span class="date-dow" id="date-dow">Monday</span>
+        <span class="date-meta" id="date-meta"></span>
+      </span>
+    </div>
+    <div class="streak" id="streak">
+      <span class="streak-num" id="streak-num">0</span>
+      <span class="streak-label" id="streak-label">day streak</span>
+    </div>
+  </div>
+
+  <ol class="week" id="week" aria-label="This week"></ol>
+
+  <div class="board" id="board"></div>
+
+  <p class="status" id="status" aria-live="polite"></p>
+
+  <div class="controls" id="controls">
+    <button class="btn" id="undo" type="button">Undo</button>
+    <button class="btn" id="restart" type="button">Start over</button>
+    <button class="btn lead" id="check" type="button">Check line</button>
+    <button class="btn" id="watch" type="button" hidden>Watch it again</button>
+    <button class="btn" id="again" type="button" hidden>Play it again</button>
+  </div>
+</main>
+
+<script>
+(function () {
+'use strict';
+
+// One year of puzzles, Monday to Sunday, made and checked ahead of time.
+// Each string holds the grid size, the start dot, one known solution and the wall bars.
+var P = ["55090oqUMWq_wA.0o","56070s6RlTzFkP_.","660x0yD5prO_BkTxP.0c1b","660v0xvEQOzrDqpBQ.1419","670g13zqpGVQA_pGrzM.081q","771519bzpuwD5rqRkZTAY.1q28","780v1g_xMVblkMWqr_FT_6w.020k0p0w1e2a2j","550l0ovxQT_lvo.0k","56020sTFZGqw-b8.0v","660p0ykAOz-bqVPEZ.1c","660r0xQ7uVrzvExE8.","670513bqkREa7lEA_u4.060t1217","771c197Olbm7A6vxTwZDM.010r0s1s21","780p1gxGrlBMWrms7O_FMxM.0p181n292b2n","550d0o8Vr7lGQA.13","56030sbpERrlAP_.","66050yWavEzqlVMTD.090d0v1419","660f0xlMU_-bqRkZA.0g0n","670k13sxUOz6plRkAOo.0d0q1r1v","770q19Fb6_mUQar_8ABaw.0b0f0t191b1i28","781a1gM-ZuvEOwOqblVGQxA.011k20","55010oZTE-wVao.0z","560i0sOzpuUGQGq.","660p0ykD_lrOwAZGU.0d1c","660n0xWvPOpuUWQ_M.010d0m","671113swZDOz-Wa8OpU.080a18","770u195W_zwAWRWrDrOsA.070m0q191b1i1q22","78001gVVTE8UO8_6m5QMWbm.060g131m1s1u27","550h0o5vxMFkao.0z","560j0srM6ZUBqv_.16","66080ywGRrlv-VUDB.0g","660k0xM6aVMQOz-qk.0e","670a13xZFrrM-pGVTEA.0k1y","77161987BGZAxPu7BPqm4.10","78001gBMBblEVvuUa_sOpUZ.0f0w1a1h1l1z","550e0oW_pGb_AE.07","560i0sbzOm5UZAP.","660p0yb8TFkDs_m5u.0q","66060xwGmRkMQ-s8U.0w1b","670013VVADrvET7OmlU.0a0g0h0k1s","770y19_6bm5RlMzBlBq5o.0h25","780t1gsEWuUAz7urxMTEZFW.1a1r242n","550g0okPOm8AVk.0u","560k0s_xU_BkZGr.0c14","660g0y7BWRq876RkZ.02","660b0xWrD5ukZGQwE.0b1f","670u13Qw-vlb_ABpBVo.0g191w","770o19Oq8TBFWr6RkAD_8.0m1l","781i1g5qsxM6u_FE-wBpBlF.010f0s1b1g202l","55070oOpGUxDs8.03","56070swZr5VTEzq.010l10","66010yVEP5vAVWq7_.0006","660m0xlM-pWs-8TEw.0m","670y13GvxPqVm87OwQw.181s","770819BFqzpVMQxPs_m6o.0m181f","780l1gVQ7O-8TBmRGUxP7sz.0j0o10","550b0oAW6b8A6o.0k","560g0ssBmkA_-bp.13","660a0yb5uVAakAOz-.030y1h","660l0xDs6bmVQA6rw.12","670o138BGuWQMT_s6a4.0f1c","770619qkFPFWaq8EO-bs4.070q161b1f1t","78041gBbmbzqRlTEzEaQarp.0o1h2m","55080opvAFppAM.0y","560e0sVrPmW_OwB.0f","66050yqWQT7BVq5v_.070y","660q0xpADrD-Zm7wY.1d","670a13GlkPFaqzzsOpU.0h0l0o1j1w","770v19TEaqs7zsEwFb5mU.0v0w27","781g1gOzpWs7M68TFE-wVWR.030w2b","55090o6RFum_xQ.01","560q0swT7Pm6UGl.0k","660k0yzDqblGUxDsF.0t1d","660m0xxW5ub_wZTMw.05","670b135ublGVADuazwE.0p","770p198U_qbpERBGuasOs.0g1z","780j1gavE-qRlGRADubsA_s.090a0d0v1f1i202l","550n0oqwPpvAFU.0v","560g0sbw6wEZFua.18","66070yBpEM7OqlUQD.080a0w1215","660d0xZTEDrsE_prk.1h","671513qwOrMT-m6RkWQ.0v1k1m","770519GRkWqw6vEz5uZVQ.0g111t","780b1gakRWrDr_xMAVZFr_P.0b0c0g0h0s131h1k1u2c","550j0o7Om5RkMQ.0t","56030sqRlTEOzrD.0q","660p0ybz7BMGRkas-.020i12","66060xxMBVb5m7xMw.","670v13bzvwZEZTE_uzE.0v","770m19wZAO86bm5VGQxDE.2123","780o1g76RRQ87sBVVqq_FAP.020n0s0u0v0z222e","550f0ozsFZA_5U.060e12","560b0skGkA7Ozpu.","66030yaUxPxVm5r_w.0813","660p0x_5VQA-azM6k.0a0g","670d13WUxMT_-kVvu5U.0f0i1h","771119pAPu7AUVP-zqqVQ.0y1z","780i1gW5kZv8-wU8BlFWrxP.0d0g0l0s0t121s26272m","55000oUGkA7Pms.00","560n0sGqw6wE_mr.17","66070y5VQ-wVDs7rA.0m0x","660w0xrAQ7P5b5uUQ.1e","670t13W-WrDrOwRM-bo.0m101n","771619_w6wFBa6RkME_-w.0n1c1e2227","780e1gQTxPqbsABVWubuUQA.0h0l0w1g1x272o","550k0o_wTFm5QM.0c0y","560t0srDuZb8wOq.0l","660f0yRm_5Vv_ABkV.0l","660k0x68TAaUxWruU.1516","670113TExaQZGrOm8Os.050s181b1k1s","770t19AZA_5vDqZGv5VUM.070f0w20","780c1gxaavEzqlUGZDED_mU.04151t1w2n","550b0o-VD8Fkao.05","560p0s_OwU8VpBq.0217","660n0yW_OpRbm_OwA.0z","660a0xupBGb5UDE_8.1k","670a13RkW5qwz-Zb_AA.0c1n","770c19W7wFVuazvuVGRAA.0h0t1w2b","781b1gkPs7sOpukQRbukZTE.0f191m1r","550l0ovDrAGRbo.0p0t","560m0sGrOw6wBkV.0n","66050ya5kTBka5rO_.0r14","660z0xrmvO8AGpTBY.0g141e","670s13Fubz8T6m5VU_w.010q17","770c19ZkM_pmVAGqrzs7A.22","780j1gOlEVuazO6Rlv_8FPA.0f0i171i","550n0oP-pEZrO8.00","560m0svlQDvPqkF.0d0g0t","660t0ybzs6m5QGpTE.0s","660u0xOzOsBWUDs7M.","670o13UMQ7P-m6RkQ7A.1p","770919Bq-VAGqRMTE_s7o.0712191f1n","78031gVE-zFVkarPmW_M68G.0206090e0u111l","550j0orsE-qVQA.0x12","560c0saUMT7PqlM.0q0z","66020yW-VQw7wVW5q.071j","660u0xw_lvwAaQZGo.141d1k","670c13U8TOrAFZGuaQA.0c0n171n1x","770m19kZAA6w-mbzpvAEM.1k","78011gBlvlUxM7PEZFpBq5u.030d0k2b2d2m","550l0oMT_lu5Rk.0i","560i0sszpuUZQxP.0d","660w0yrDrAxZTP-pr.0y18","660v0xvzBmRMT7Pqo.","671513s-b7A6qRlUDrw.0x181d1q","770k19azOm6kZVDvMVTxE.12","780e1g8BblkMPwZGaW6RAzF.090a1t212k","55090o6W-VTEO8.0106","560i0sFqvE-sBPq.0p12","66040yW-Vv5VTBDs_.0406","660z0x-86m5QGblAw.0d161j","670i13zsBMWpmUzMGRo.","770519Gm5UMxZGubm_zsA.191d1i","78051gpukRMxZpvlUwTE-z_.05131g20","550b0oDOm5VMBo.0x","560j0s_m6RZTEO7.","66070yOlU8RPvEVaq.071i","66060xwZlTxEP5vwY.0215","670413GupGUBqQDOzqY.191i1n1w","770w19MVua8zM6Zm86VRY.","780f1gvEwBZW_5W6RlMxTE_.0k0l0m0t1f272f2g","55090oVuazvBTw.06","56020spVT_FRPs7.0p","66040yqkBMWkGrs6V.0h11","66030xW7lFDPxVmq8.0f16","670c13T7BMFqVMxWq-U.0u181h","770019UPEZD8VZGvrpGQw.0n0x2124","78001gTBmlMTD7BVVrPmZrO.091k1s22242j","55040okVqvOwVM.0211","560p0s_BlA7Ozqb.0g","660s0yT6vEPqpFQav.0b0f1f","660j0xOvABkVqrAO8.080x1e","671413P-zqpU8UGka-U.0o0u1h","770x19rPwZFZuvz6kZGUA.090p0q1j22","781g1gubwzE-prOwExFWRrs.030y12171u28","550o0o_5b6UQas.060j","560p0sAOvE_qVb_.0017","660s0yT6kas_EM6qV.0f0s1c","66050xkWrO6RUAaq8.0f1g","670r13lu_8AGRVrPu5U.0f0l0w","770l19_ARmQz8VVua5vPw.0a0c0j18","780x1gGRqub8wZE_7pvAEU_.0m222h2m","55010olMWkA7zo.0m","56020sRW--VRA_-.020e0r","660z0y_m8Opb5UZDB.0c15","660c0xAT6rABVbrpE.101f","670k13xQ-zpuVRAaq_8.050b1r","771219kA_lu5lvz7BMGQ8.050o1q2a","781g1g8GQ_qrMTE_publVBa.0i192123","550g0okM-m8AVY.0u","560g0s5RMT7zqkF.0q0u15","66040yGlv6RkZDEOz.0c10","66030xqUxTwZFubuU.161b","6713135rMOwVT_-a6Rk.0n0o","770i19xaazPqRlUxMQ7P8.0f1o21","780a1gZD-m5RkWQO8RTOzs-.040f0j131z","550i0o5a87BMVY.0s","560i0sbw-bmRZAP.0f12","660e0yrxMVm5QA7Oz.16","660t0xa5u_xU_ExW4.0306","670n135Rbm8_DqpVU_8.0q1a","770q19xZvrDDqa5RWQ8UA.0w1f1j1n","78041gBkVqw6zublBpFkMTB.0e0g0n1p1q202g","55030oGpAW6b_A.0s","560d0szqlTxWkA7.060913","660a0yOpuVUzsFPFa.0d0h1l","660x0xqwBPs-Zaszo.","670k13wZD_m5uUZUxMQ.1b1q","770f19D5pVQxMT_s6VGuY.030o0t141m","78071gQW5RTEDrs7MVT_6mu.0k0m0y1c1q252g","550o0os7OqVPFY.10","560o0sazOsOqRkZ.","660c0yRA-buwTEVaq.1m","660a0xOqlDEFb5b5Y.0n0w15","670813DqlTEalMEOzs8.04","770a19lW-VAwT7m8D5uqQ.070l0p171o","780h1gQOzpuVRE8Vq7v_lVR.070j222n","55090okW75W_wA.0o","560p0sDu_AGRW-7.04","660h0yqUxGqs7OwTE.151a","66010xkMVPFW5uzpU.080k","671113s7O8TBlkZDOz8.","770q19O5UFub-ZGvzOsAA.0w1x23","78021gpGQ8wFb5ZAVvlvuZT.070g10141d1y232c","55040okaQarOzE.020x","560k0sQ7M6bwBWR.","66030yVuzpUZAz_FV.07","660a0xxWmsz6kZUAw.03","670713EUxWuazOvwAW4.0h10131d1g","770p19D5plDBmqs7w6wEw.0v1b1e1w28","780u1g5vMRQW6pExA_7sOqp.060k1j25272d2m","550l0oA_6pBGuU.0p","56050sRZAOvE_m6.17","660u0ywQ7Pma_EwFV.0t0y","66060xwFuZU8TFP7w.","670513blBVqrMQ-uzpU.1a","771219b5b8zrAFlM_FWRo.0a13","781i1gv6Uas7MOrxMFPFZGR.0414191b1k20","55060oGlMTOzqk.0p0v","560j0s7OqUxWkA7.060q","660a0yOpGvlVPFPMV.0115","660n0xs-blRBqr_xU.060g","671513qrxPr8ARkW7-k.0d0h1h1v1x","770c19Om5UMFkaqsA6rz4.0s1i1z","780b1gmbvEwBkVvmkEGrms7.272e2n","55050oxGlME-zo.0q","560h0s5kQP_qkBW.0a0v","660j0ysA6rABVb6Rq.0s10","66090xwZFavlv8xRE.070j","670413GRqsPm5VABa5o.081e1l","770g19GkFub_OwEFkU__o.1a1g1t","780c1gmkFTPs-qpGRkZD8VA.0j0r0v131z2m","550n0oOz6pVDvA.0s","56040sVm8-blRkA.","660p0y5QOzOm7ABWR.0g17","660e0xEa5b_xMBkVo.0j","670o13RDsFP68T6m5Uw.010c0x1g","771019kAzpuv8GUMT7BVU.1y28","78121gxP6buwTExVVum5vDr.0420252c2g","550b0oFu8BU_6o.0k","560p0s8E_mvAFVq.0z","660a0yxaUxaqw6wzq.031a","66070xFT_BkZGqs-8.0g0h","670713wBVWs-zpkZb_8.000f","770q19Wa5vO_BkUPvAZFU.020c0t","780u1gpEzzprOwEwZGZBm5q.031y2j","550g0okA-brxDE.0t","560p0sDE-z5ulBp.0z","66030yTFm5QGqs_Ol.0a1g","66010xkRM6wFVubuU.","670t13_5ZRGua_E-vEM.030h","770o19uwBlq5UwTE-z-qo.0m1t20","78091gxZUQ7sOzFVWq5vO87.090k0n24","550k0oMQ7PqkGk.0c0h","560b0svEWlMQ7O8.0y","660j0ysE-rABkVuas.11","660h0xVqrxA-buwEM.1f1m","671013xPrzBkVDvOzqo.0r1o","770o19RbrPAVT_-auZGVA.0j0q0y121s27","78131gQavlrOzEBP5rOmvAA.0v1r272g2m","55060osAW5pTBM.0y","560r0srxBP5u7BD.","66080yRWrDrOwExWR.1c","660r0xMWrm8xMO5uY.","671013Dr_xVAU_5vDqU.010b1a1k1p","771119GrO_wZRMRkP7O5k.131n21","781e1gvzvxQ7AGZmZE8zFmQ.070u1f","550m0oDs-ZvlUw.050y","560f0sA6sxMVZqw.0b0z15","660z0yqrMQ-q8TExV.031118","660v0x7MGUDs7Om5k.0a16","670l13bzsEZGRq5vOzs.","771819zszqVW__AAWZBaw.0p1123","780n1gOlEM7BWRrprO_8TEw.0l0n","550d0oFqv8AalA.0t","560q0sA_-Vb75UZ.0k","660v0yxPvEVP_qpRl.0b0p","660l0xBm5rO_FDE-o.01","670x13E_s-akFuUa__A.0a111d","770p19rrxMUOwVaQaqvxQ.01091k27","780n1g_FWRPP7BVZGqrOzs7.03070e","55010oU8GUa5v8.00","560h0sTFqs7zFPF.0612","660x0yvlv_BkMxVb5.0m0n0q","66020xpAwZGumUxME.","670513kVqvEO7pVUxMQ.0e1k","771419rwRar-wMT6muVRk.0k0v1b1m1n","781j1gs6WqwOwxPuZuW_MTA.1a1g1l2a2d","550i0oOzqkFuUA.0q","560b0svExWblAP_.03","66030yBka5kAaq_M6.12","660d0xPmUTE-8RVqo.07","670v135QOw_mazsAFVk.0j0x121q","771c19_5Vv_DqkVZrOw7s.0k0m1j","78061gpTFkW7m87OpGUWQMQ.091h1j1v232o","550a0oE-sAZGas.0c0q","560j0sm7DOm5VQD.0e11","660e0yExau8A6qVRA.151g1m","660d0xvBRm5QA7PrA.0z17","6712135vOwRUO86w6ms.0r","770q19-W-bsABVa6uVDEA.0m1b1v2b","780d1g5kRrmQBbm5rOzsD5r.092a2e","550n0orvxRPsFU.11","560m0sQ_-VuVv_B.060l","660g0yO5rlQaQA-b6.0d12171a1c","660k0xWvO8RBZD_rA.0m0z","671313q__EwFVb6bzE8.090k1u","770219lQOsMGUVvqQau_8.00070g1421","78031gkE8VlFuarA7Dub-VR.010s0v2c","55050oxZQD_pFo.05","56090s6RGuUBqv_.","66010yTExZFu7lGv_.0g0k","660k0xUD_6qQBW-lY.0i0l12","670w13azvBTFkP-zpuY.0h0w","770m19kZDEO7vExU_6qW8.001k","780n1g8DFbpGRPFau5b87PA.040d0e0s1f1m1o222m","550m0o_lb_AGRk.0d","560g0ss7AFuURqs.","660d0yzAaZDFbmrO_.1f","660u0x_FQD_6RW-7k.0i10","670013ABVWs7mRr_xMQ.0r1011","770619qZEOwVka5v5W_z4.070h","780v1grvwBqRMUaqUxMQ_-z.060t1m1z262d","55010oAW5QarPs.00","560t0srD7OlvlRb.0a0l","660i0y_BVDs8VWqs_.060a0c","660j0xD8GRka5u8Os.0i111f","670l13Uxav8E_mrlGRY.0m1m","770319bpGUPE_BkZFubms.0k1g1y","78161gTzswZWQM6zOzpupGV.0a0i0q0u0x1h1n2l","550a0oQ7sExZGo.10","56020sVPxVbpvOz.01","660y0yPmavE_rABbl.0h0i1a1f","660r0x5u_FDsBkWao.011k","670i13RD67xEOwVkWqs.0p1n","770w19ZqwzBU_6uWs7AEM.0y1i","781d1gAxDs6b68QE_pupVTF.0314191d1t1z232f","550d0oRqsO7BMU.0y","560l0sAar8EPqsA.0s16","660t0y-WrPA6qRlQA.151n","660f0xrAOqlVAD5uk.0k1218","670413GuZFMxVubm878.19","770x19Fqqz7BUO8Q_m5uY.0k1d","78051gkZWs-sOpUZUwEOzs_.03050c0h0l0s"];
+
+var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+var NS = 'http://www.w3.org/2000/svg';
+var DOW = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+var MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+var LS_KEY = 'dayline.v1';
+var $ = function (id) { return document.getElementById(id); };
+
+// ---------- dates ----------
+function pad2(v) { return (v < 10 ? '0' : '') + v; }
+function dayNumber(dt) { return Math.floor(Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()) / 86400000); }
+function keyOf(n) { var d = new Date(n * 86400000); return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()); }
+function dowOf(n) { return (((n + 3) % 7) + 7) % 7; } // Monday = 0
+function weekOf(n) { return Math.floor((n + 3) / 7); }
+function puzzleFor(n) { return decode(P[(((weekOf(n) % 52) + 52) % 52) * 7 + dowOf(n)]); }
+
+// ---------- puzzle data ----------
+function decode(str) {
+  var w = +str[0], h = +str[1];
+  var start = parseInt(str.slice(2, 4), 36), len = parseInt(str.slice(4, 6), 36);
+  var parts = str.slice(6).split('.');
+  var dirs = [];
+  for (var i = 0; i < parts[0].length; i++) { var v = B64.indexOf(parts[0][i]); dirs.push(v >> 4, (v >> 2) & 3, v & 3); }
+  var step = [1, w, -1, -w];
+  var sol = [start];
+  for (var k = 0; k < len - 1; k++) sol.push(sol[k] + step[dirs[k]]);
+  var walls = [];
+  for (var j = 0; j < parts[1].length; j += 2) walls.push(parseInt(parts[1].slice(j, j + 2), 36));
+  return { w: w, h: h, start: start, sol: sol, walls: walls };
+}
+function edgeId(w, h, a, b) {
+  if (a > b) { var t = a; a = b; b = t; }
+  var ax = a % w, ay = (a / w) | 0;
+  return b === a + 1 ? ay * (w - 1) + ax : (w - 1) * h + ay * w + ax;
+}
+function buildAdj(w, h, present, wallSet) {
+  var adj = [], DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+  for (var c = 0; c < w * h; c++) {
+    var list = [];
+    if (present[c]) {
+      var x = c % w, y = (c / w) | 0;
+      for (var d = 0; d < 4; d++) {
+        var nx = x + DX[d], ny = y + DY[d];
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        var nb = ny * w + nx;
+        if (present[nb] && !wallSet[edgeId(w, h, c, nb)]) list.push(nb);
+      }
+    }
+    adj.push(list);
+  }
+  return adj;
+}
+// Path as a string of step digits (0 right, 1 down, 2 left, 3 up), and back.
+function toDirs(path, w) {
+  var s = '';
+  for (var i = 1; i < path.length; i++) { var d = path[i] - path[i - 1]; s += d === 1 ? 0 : d === w ? 1 : d === -1 ? 2 : 3; }
+  return s;
+}
+function fromDirs(start, dirs, w) {
+  var step = [1, w, -1, -w], path = [start];
+  for (var i = 0; i < dirs.length; i++) path.push(path[i] + step[+dirs[i]]);
+  return path;
+}
+
+// ---------- "can this line still reach every dot?" ----------
+// Returns true, false, or null when it ran out of patience.
+function canFinish(G, path) {
+  var n = G.w * G.h, adj = G.adj, total = G.total;
+  var visited = new Uint8Array(n), mark = new Uint32Array(n), stack = new Int32Array(n);
+  var stamp = 0, nodes = 0, LIMIT = 300000, found = false;
+  for (var i = 0; i < path.length; i++) visited[path[i]] = 1;
+
+  function feasible(head, remaining) {
+    stamp++;
+    var sp = 0, seen = 0, deadEnds = 0, c, a, k, nb;
+    stack[sp++] = head; mark[head] = stamp;
+    while (sp) {
+      c = stack[--sp]; a = adj[c];
+      for (k = 0; k < a.length; k++) {
+        nb = a[k];
+        if (visited[nb] || mark[nb] === stamp) continue;
+        mark[nb] = stamp; seen++; stack[sp++] = nb;
+      }
+    }
+    if (seen !== remaining) return false;
+    for (c = 0; c < n; c++) {
+      if (visited[c] || mark[c] !== stamp || c === head) continue;
+      a = adj[c];
+      var deg = 0;
+      for (k = 0; k < a.length; k++) { nb = a[k]; if (nb === head || !visited[nb]) deg++; }
+      if (deg === 0) return false;
+      if (deg === 1 && ++deadEnds > 1) return false;
+    }
+    return true;
+  }
+  function dfs(head, remaining) {
+    if (found || nodes >= LIMIT) return;
+    nodes++;
+    if (remaining === 0) { found = true; return; }
+    if (!feasible(head, remaining)) return;
+    var a = adj[head];
+    for (var k = 0; k < a.length; k++) {
+      var nb = a[k];
+      if (visited[nb]) continue;
+      visited[nb] = 1;
+      dfs(nb, remaining - 1);
+      visited[nb] = 0;
+      if (found || nodes >= LIMIT) return;
+    }
+  }
+  dfs(path[path.length - 1], total - path.length);
+  return found ? true : (nodes >= LIMIT ? null : false);
+}
+
+// ---------- saved data (this device) ----------
+var store = { v: 1, days: {}, cur: null, sound: false };
+function okRecord(r) {
+  return r && typeof r === 'object' && typeof r.s === 'number' && typeof r.p === 'string' && /^[0-3]*$/.test(r.p) &&
+    typeof r.w === 'number' && typeof r.h === 'number' && typeof r.st === 'number';
+}
+function cleanRecord(r) { return { s: r.s, c: typeof r.c === 'number' ? r.c : 0, p: r.p, w: r.w, h: r.h, st: r.st }; }
+function loadStore() {
+  try {
+    var raw = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+    if (!raw || typeof raw !== 'object') return;
+    if (raw.days && typeof raw.days === 'object') {
+      for (var k in raw.days) if (/^\d{4}-\d\d-\d\d$/.test(k) && okRecord(raw.days[k])) store.days[k] = cleanRecord(raw.days[k]);
+    }
+    if (raw.cur && typeof raw.cur === 'object' && Array.isArray(raw.cur.p)) store.cur = raw.cur;
+    store.sound = raw.sound === true;
+  } catch (e) { /* storage may be missing; the game still works */ }
+}
+function saveStore() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(store)); } catch (e) { /* same */ }
+}
+
+// ---------- backup to the viewer's Claude account, when the page is served there ----------
+var cloud = null;
+function pushDay(key) {
+  if (!cloud || !store.days[key]) return Promise.resolve();
+  var body = cleanRecord(store.days[key]); body.d = key;
+  return cloud.doc('d' + key).set(body).catch(function () {});
+}
+function startCloud() {
+  if (!window.claude || typeof window.claude.use !== 'function') return;
+  Promise.all([window.claude.use('db'), window.claude.use('user')]).then(function (r) {
+    var db = r[0], user = r[1];
+    if (!db || !user) return null;
+    return user.id().then(function (uid) {
+      if (!uid) return null;
+      cloud = db.collection('data/users/' + uid);
+      return cloud.orderBy('d', 'desc').limit(400).get();
+    });
+  }).then(function (snap) {
+    if (!snap) return;
+    var remote = {}, changed = false;
+    snap.docs.forEach(function (doc) {
+      var v = doc.data();
+      if (v && typeof v.d === 'string' && /^\d{4}-\d\d-\d\d$/.test(v.d) && okRecord(v)) remote[v.d] = v;
+    });
+    for (var d in remote) if (!store.days[d]) { store.days[d] = cleanRecord(remote[d]); changed = true; }
+    if (changed) {
+      saveStore();
+      if (G && store.days[G.key] && !G.locked && !G.replay) openDay(G.n, null); else renderMeta();
+    }
+    // Only fill gaps on the server once it has answered for real.
+    if (snap.metadata && snap.metadata.fromCache === false) {
+      var missing = Object.keys(store.days).filter(function (k) { return !remote[k]; });
+      missing.reduce(function (p, k) { return p.then(function () { return pushDay(k); }); }, Promise.resolve());
+    }
+  }).catch(function () { /* backup is a bonus, never a blocker */ });
+}
+
+// ---------- sound (off until switched on) ----------
+var actx = null;
+function audio() {
+  if (!store.sound) return null;
+  try {
+    if (!actx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; actx = new AC(); }
+    if (actx.state === 'suspended') { var p = actx.resume(); if (p && p.catch) p.catch(function () {}); }
+    return actx;
+  } catch (e) { return null; }
+}
+function tone(freq, dur, vol, delay) {
+  var ac = audio();
+  if (!ac || ac.state !== 'running') return;
+  try {
+    var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + (delay || 0);
+    o.type = 'triangle'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  } catch (e) { /* no sound, no problem */ }
+}
+var SCALE = [0, 2, 4, 7, 9];
+function note(i) { return 196 * Math.pow(2, (SCALE[i % 5] + 12 * Math.floor(i / 5)) / 12); }
+function stepSound() { if (G) tone(note(Math.round((G.path.length - 1) / (G.total - 1) * 14)), 0.24, 0.07); }
+function backSound() { tone(147, 0.1, 0.04); }
+function winSound() { for (var i = 0; i < 6; i++) tone(note(9 + i), 0.55, 0.07, i * 0.09); }
+
+// ---------- the game ----------
+var G = null;
+var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function validPath(g, p) {
+  if (!Array.isArray(p) || !p.length || p[0] !== g.start || p.length > g.total) return false;
+  var seen = {};
+  for (var i = 0; i < p.length; i++) {
+    var c = p[i];
+    if (typeof c !== 'number' || c !== (c | 0) || c < 0 || c >= g.w * g.h || !g.present[c] || seen[c]) return false;
+    if (i && g.adj[p[i - 1]].indexOf(c) < 0) return false;
+    seen[c] = 1;
+  }
+  return true;
+}
+
+function openDay(n, carried) {
+  var pz = puzzleFor(n), cells = pz.w * pz.h;
+  var present = new Uint8Array(cells), wallSet = {};
+  pz.sol.forEach(function (c) { present[c] = 1; });
+  pz.walls.forEach(function (e) { wallSet[e] = 1; });
+  var g = {
+    n: n, key: keyOf(n), dow: dowOf(n),
+    w: pz.w, h: pz.h, start: pz.start, walls: pz.walls, present: present,
+    adj: buildAdj(pz.w, pz.h, present, wallSet), total: pz.sol.length,
+    path: [pz.start], history: [], stuckFrom: 0,
+    locked: false, replay: false, ms: 0, running: false, t0: 0, checks: 0, lastTime: null, note: ''
+  };
+  var rec = store.days[g.key];
+  var cur = carried && carried.d === g.key ? carried : (store.cur && store.cur.d === g.key ? store.cur : null);
+  if (rec && rec.w === g.w && rec.h === g.h && rec.st === g.start && validPath(g, fromDirs(g.start, rec.p, g.w)) && rec.p.length === g.total - 1) {
+    g.path = fromDirs(g.start, rec.p, g.w);
+    g.locked = true; g.lastTime = rec.s; g.checks = rec.c || 0;
+  } else if (rec) {
+    g.path = pz.sol.slice(); g.locked = true; g.lastTime = rec.s; g.checks = rec.c || 0;
+  } else if (cur && validPath(g, cur.p)) {
+    g.path = cur.p.slice();
+    g.ms = typeof cur.ms === 'number' && cur.ms > 0 ? cur.ms : 0;
+    g.checks = typeof cur.c === 'number' ? cur.c : 0;
+    if (g.path.length === g.total) g.path = [g.start];
+  }
+  G = g;
+  document.documentElement.style.setProperty('--accent', 'var(--d' + g.dow + ')');
+  buildBoard();
+  draw();
+  renderMeta();
+  renderStatus();
+  if (g.path.length > 1 && !g.locked) startClock();
+}
+
+// --- clock: counts only while the puzzle is on screen and under way; shown only at the end
+function elapsed() { return G.ms + (G.running ? performance.now() - G.t0 : 0); }
+function startClock() { if (!G.running && !G.locked && !document.hidden) { G.running = true; G.t0 = performance.now(); } }
+function stopClock() { if (G && G.running) { G.ms = elapsed(); G.running = false; } }
+function fmt(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + pad2(sec % 60); }
+
+// --- board drawing
+var svg, elLine, elStuck, elHead, elPulse, elDots = {};
+function S(tag, attrs) {
+  var el = document.createElementNS(NS, tag);
+  for (var k in attrs) el.setAttribute(k, attrs[k]);
+  return el;
+}
+function cx(c) { return (c % G.w) * 100 + 50; }
+function cy(c) { return ((c / G.w) | 0) * 100 + 50; }
+function pts(arr) { return arr.map(function (c) { return cx(c) + ',' + cy(c); }).join(' '); }
+
+function buildBoard() {
+  var host = $('board');
+  while (host.firstChild) host.removeChild(host.firstChild);
+  svg = S('svg', {
+    viewBox: '0 0 ' + G.w * 100 + ' ' + G.h * 100, preserveAspectRatio: 'xMidYMid meet',
+    tabindex: '0', role: 'application',
+    'aria-label': 'Puzzle board, ' + G.w + ' by ' + G.h + '. Drag from the ring through every dot. Arrow keys also draw, Backspace undoes.'
+  });
+  elStuck = S('polyline', { 'class': 'b-stuck' });
+  elLine = S('polyline', { 'class': 'b-line' });
+  svg.appendChild(elStuck); svg.appendChild(elLine);
+  elPulse = S('circle', { 'class': 'b-pulse', r: 30, cx: cx(G.start), cy: cy(G.start) });
+  svg.appendChild(elPulse);
+  svg.appendChild(S('circle', { 'class': 'b-start', r: 24, cx: cx(G.start), cy: cy(G.start) }));
+  elHead = S('circle', { 'class': 'b-head', r: 21 });
+  svg.appendChild(elHead);
+  // wall bars sit on the border between two dots
+  G.walls.forEach(function (e) {
+    var hz = (G.w - 1) * G.h, x, y;
+    if (e < hz) { y = (e / (G.w - 1)) | 0; x = e % (G.w - 1); svg.appendChild(S('line', { 'class': 'b-wall', x1: (x + 1) * 100, x2: (x + 1) * 100, y1: y * 100 + 22, y2: y * 100 + 78 })); }
+    else { e -= hz; y = (e / G.w) | 0; x = e % G.w; svg.appendChild(S('line', { 'class': 'b-wall', y1: (y + 1) * 100, y2: (y + 1) * 100, x1: x * 100 + 22, x2: x * 100 + 78 })); }
+  });
+  elDots = {};
+  for (var c = 0; c < G.w * G.h; c++) {
+    if (!G.present[c]) continue;
+    elDots[c] = S('circle', { 'class': 'b-dot', r: 8, cx: cx(c), cy: cy(c) });
+    svg.appendChild(elDots[c]);
+  }
+  host.appendChild(svg);
+  svg.addEventListener('pointerdown', onDown);
+  svg.addEventListener('pointermove', onMove);
+  svg.addEventListener('pointerup', onUp);
+  svg.addEventListener('pointercancel', onUp);
+  svg.addEventListener('keydown', onKey);
+}
+
+function draw() {
+  var p = G.path, good = G.stuckFrom ? p.slice(0, G.stuckFrom) : p;
+  elLine.setAttribute('points', pts(good));
+  elStuck.setAttribute('points', G.stuckFrom ? pts(p.slice(G.stuckFrom - 1)) : '');
+  var on = {};
+  for (var i = 0; i < p.length; i++) on[p[i]] = 1;
+  for (var c in elDots) elDots[c].setAttribute('class', on[c] ? 'b-dot on' : 'b-dot');
+  var head = p[p.length - 1];
+  elHead.setAttribute('cx', cx(head)); elHead.setAttribute('cy', cy(head));
+  elHead.style.display = G.locked ? 'none' : '';
+  svg.setAttribute('class', (G.locked ? 'locked' : '') + (p.length === 1 && !G.locked ? ' fresh' : ''));
+}
+
+function inkIn() {
+  if (reduceMotion || !elLine.getTotalLength || !elLine.animate) return;
+  try {
+    var len = elLine.getTotalLength();
+    elLine.style.strokeDasharray = len + ' ' + len;
+    var a = elLine.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: Math.min(2200, 500 + G.total * 28), easing: 'cubic-bezier(.45,.05,.25,1)' });
+    a.onfinish = a.oncancel = function () { elLine.style.strokeDasharray = ''; };
+  } catch (e) { elLine.style.strokeDasharray = ''; }
+}
+
+// --- header: date, streak, the week's lines
+function streakCount() {
+  var n = dayNumber(new Date()), k = 0;
+  if (!store.days[keyOf(n)]) n--;
+  while (store.days[keyOf(n)]) { k++; n--; }
+  return k;
+}
+function renderMeta() {
+  var d = new Date(G.n * 86400000);
+  $('date-num').textContent = d.getUTCDate();
+  $('date-dow').textContent = DOW[G.dow];
+  $('date-meta').textContent = MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ' · ' + G.total + ' dots';
+  $('date').setAttribute('aria-label', DOW[G.dow] + ', ' + MON[d.getUTCMonth()] + ' ' + d.getUTCDate());
+  var s = streakCount();
+  $('streak-num').textContent = s;
+  $('streak-label').textContent = 'day streak';
+
+  var week = $('week'), monday = G.n - G.dow;
+  while (week.firstChild) week.removeChild(week.firstChild);
+  for (var i = 0; i < 7; i++) {
+    var n = monday + i, rec = store.days[keyOf(n)];
+    var li = document.createElement('li');
+    li.className = 'day' + (n === G.n ? ' today' : '');
+    var t;
+    if (rec) {
+      t = S('svg', { viewBox: '0 0 ' + rec.w * 10 + ' ' + rec.h * 10, 'aria-hidden': 'true' });
+      var path = fromDirs(rec.st, rec.p, rec.w);
+      t.appendChild(S('polyline', {
+        points: path.map(function (c) { return ((c % rec.w) * 10 + 5) + ',' + (((c / rec.w) | 0) * 10 + 5); }).join(' '),
+        fill: 'none', stroke: 'var(--d' + i + ')', 'stroke-width': 3.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+      }));
+    } else {
+      t = S('svg', { viewBox: '0 0 30 30', 'aria-hidden': 'true' });
+      if (n === G.n) t.appendChild(S('circle', { cx: 15, cy: 15, r: 6, fill: 'none', stroke: 'var(--d' + i + ')', 'stroke-width': 2.2 }));
+      else t.appendChild(S('circle', { cx: 15, cy: 15, r: n < G.n ? 2.6 : 1.8, fill: 'var(--dot)' }));
+    }
+    li.appendChild(t);
+    var lab = document.createElement('span');
+    lab.textContent = DOW[i].charAt(0);
+    li.appendChild(lab);
+    li.setAttribute('aria-label', DOW[i] + (rec ? ', solved' : n === G.n ? ', today' : n < G.n ? ', not solved' : ''));
+    week.appendChild(li);
+  }
+}
+
+// --- status line and buttons
+function renderStatus() {
+  var st = $('status'), done = G.locked, p = G.path;
+  $('undo').hidden = $('restart').hidden = $('check').hidden = done;
+  $('watch').hidden = $('again').hidden = !done;
+  st.textContent = '';
+  function say(text, bold) {
+    if (bold) { var b = document.createElement('b'); b.textContent = bold; st.appendChild(b); }
+    st.appendChild(document.createTextNode(text));
+  }
+  if (done) {
+    var extra = G.checks ? (G.checks === 1 ? ' with 1 check' : ' with ' + G.checks + ' checks') : '';
+    say(extra + '. A new puzzle arrives at midnight.', (G.replay ? 'Done again in ' : 'Done in ') + fmt(G.lastTime));
+    return;
+  }
+  $('undo').disabled = !G.history.length && p.length < 2;
+  $('restart').disabled = p.length < 2;
+  $('check').disabled = p.length < 2;
+  $('check').textContent = G.stuckFrom ? 'Rewind' : 'Check line';
+  if (G.note) say(' ' + G.note, (p.length) + ' of ' + G.total + ' dots.');
+  else if (p.length === 1) say('Start at the ring. Drag through every dot once. Bars block the way.');
+  else say(' dots', p.length + ' of ' + G.total);
+}
+
+// --- moves
+function head() { return G.path[G.path.length - 1]; }
+function onPath(c) { return G.path.indexOf(c); }
+function touched() {
+  G.stuckFrom = 0; G.note = '';
+  if (G.path.length > 1) startClock();
+  draw();
+  if (G.path.length === G.total) return solved();
+  renderStatus();
+  if (!G.replay) { store.cur = { d: G.key, p: G.path.slice(), ms: Math.round(elapsed()), c: G.checks }; saveStore(); }
+}
+// Walk the head toward a dot in the same row or column, one legal step at a time.
+function stepToward(target) {
+  var moved = false;
+  for (var guard = 0; guard < 16; guard++) {
+    var h = head();
+    if (target === h) break;
+    var hx = h % G.w, hy = (h / G.w) | 0, tx = target % G.w, ty = (target / G.w) | 0;
+    if (hx !== tx && hy !== ty) break;
+    var next = h + (hx === tx ? (ty > hy ? G.w : -G.w) : (tx > hx ? 1 : -1));
+    if (G.path.length > 1 && next === G.path[G.path.length - 2]) { G.path.pop(); backSound(); moved = true; continue; }
+    if (G.adj[h].indexOf(next) >= 0 && onPath(next) < 0) { G.path.push(next); stepSound(); moved = true; if (G.path.length === G.total) break; continue; }
+    break;
+  }
+  return moved;
+}
+function remember(before) {
+  G.history.push(before);
+  if (G.history.length > 200) G.history.shift();
+}
+
+var drag = null;
+function cellAt(e, strict) {
+  var m = svg.getScreenCTM();
+  if (!m) return -1;
+  var pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  var q = pt.matrixTransform(m.inverse());
+  var x = Math.floor(q.x / 100), y = Math.floor(q.y / 100);
+  if (x < 0 || y < 0 || x >= G.w || y >= G.h) return -1;
+  var c = y * G.w + x;
+  if (!G.present[c]) return -1;
+  if (strict) { var dx = q.x - (x * 100 + 50), dy = q.y - (y * 100 + 50); if (dx * dx + dy * dy > 44 * 44) return -1; }
+  return c;
+}
+function onDown(e) {
+  if (G.locked || (e.button && e.button !== 0)) return;
+  e.preventDefault();
+  audio();
+  try { svg.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
+  drag = { id: e.pointerId, before: G.path.slice() };
+  var c = cellAt(e, false);
+  if (c < 0) return;
+  var at = onPath(c), changed = false;
+  if (at >= 0 && at < G.path.length - 1) { G.path.length = at + 1; backSound(); changed = true; } // tap an earlier dot to cut the line back to it
+  else if (at < 0) changed = stepToward(c);
+  if (changed) touched();
+}
+function onMove(e) {
+  if (!drag || drag.id !== e.pointerId || G.locked) return;
+  var list = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+  if (!list || !list.length) list = [e];
+  var changed = false;
+  for (var i = 0; i < list.length && !G.locked; i++) {
+    var c = cellAt(list[i], true);
+    if (c >= 0 && c !== head() && stepToward(c)) changed = true;
+    if (G.path.length === G.total) break;
+  }
+  if (changed) touched();
+}
+function onUp(e) {
+  if (!drag || drag.id !== e.pointerId) return;
+  var before = drag.before; drag = null;
+  if (G.locked) return;
+  if (before.join() !== G.path.join()) { remember(before); renderStatus(); }
+}
+function onKey(e) {
+  if (G.locked) return;
+  var d = { ArrowRight: 1, ArrowDown: G.w, ArrowLeft: -1, ArrowUp: -G.w }[e.key];
+  if (d) {
+    e.preventDefault();
+    var h = head(), x = h % G.w;
+    if ((d === 1 && x === G.w - 1) || (d === -1 && x === 0)) return;
+    var t = h + d;
+    if (t < 0 || t >= G.w * G.h) return;
+    var before = G.path.slice();
+    if (stepToward(t)) { remember(before); touched(); }
+  } else if (e.key === 'Backspace' || e.key === 'z' || e.key === 'Z') {
+    e.preventDefault(); undo();
+  }
+}
+function undo() {
+  if (G.locked) return;
+  if (G.history.length) G.path = G.history.pop();
+  else if (G.path.length > 1) G.path.pop();
+  else return;
+  backSound(); touched();
+}
+function restart() {
+  if (G.locked || G.path.length < 2) return;
+  remember(G.path.slice());
+  G.path = [G.start];
+  backSound(); touched();
+}
+function check() {
+  if (G.locked || G.path.length < 2) return;
+  if (G.stuckFrom) { // second press: rewind to the last dot that still works
+    remember(G.path.slice());
+    G.path.length = G.stuckFrom;
+    backSound(); touched();
+    return;
+  }
+  G.checks++;
+  var ok = canFinish(G, G.path);
+  if (ok === true) G.note = 'Still solvable. Keep going.';
+  else if (ok === null) G.note = 'Too early to tell. Draw a little more, then check again.';
+  else {
+    // longest opening stretch of the line that can still reach every dot
+    var lo = 1, hi = G.path.length - 1;
+    while (lo < hi) {
+      var mid = (lo + hi + 1) >> 1;
+      if (canFinish(G, G.path.slice(0, mid)) !== false) lo = mid; else hi = mid - 1;
+    }
+    G.stuckFrom = lo;
+    G.note = 'The faded part leads to a dead end. Rewind goes back to the last good dot.';
+  }
+  draw(); renderStatus();
+  if (!G.replay) { store.cur = { d: G.key, p: G.path.slice(), ms: Math.round(elapsed()), c: G.checks }; saveStore(); }
+}
+function solved() {
+  stopClock();
+  G.locked = true; drag = null;
+  G.lastTime = Math.max(1, Math.round(G.ms / 1000));
+  if (!G.replay && !store.days[G.key]) {
+    store.days[G.key] = { s: G.lastTime, c: G.checks, p: toDirs(G.path, G.w), w: G.w, h: G.h, st: G.start };
+    store.cur = null;
+    saveStore();
+    pushDay(G.key);
+  }
+  draw(); inkIn(); winSound();
+  renderMeta(); renderStatus();
+}
+function playAgain() {
+  G.locked = false; G.replay = true;
+  G.path = [G.start]; G.history = []; G.stuckFrom = 0; G.note = '';
+  G.ms = 0; G.running = false; G.checks = 0;
+  draw(); renderStatus();
+  svg.focus({ preventScroll: true });
+}
+
+// ---------- wiring ----------
+function syncSoundButton() {
+  $('sound').textContent = store.sound ? 'Sound on' : 'Sound off';
+  $('sound').setAttribute('aria-pressed', store.sound ? 'true' : 'false');
+}
+$('undo').addEventListener('click', undo);
+$('restart').addEventListener('click', restart);
+$('check').addEventListener('click', check);
+$('watch').addEventListener('click', function () { inkIn(); winSound(); });
+$('again').addEventListener('click', playAgain);
+$('sound').addEventListener('click', function () {
+  store.sound = !store.sound; saveStore(); syncSoundButton();
+  if (store.sound) { audio(); setTimeout(function () { tone(note(5), 0.3, 0.07); }, 60); }
+});
+document.addEventListener('click', function () { audio(); });
+function wake() {
+  if (!G) return;
+  if (document.hidden) {
+    stopClock();
+    if (!G.locked && !G.replay && G.path.length > 1) { store.cur = { d: G.key, p: G.path.slice(), ms: Math.round(G.ms), c: G.checks }; saveStore(); }
+  } else if (dayNumber(new Date()) !== G.n) {
+    openDay(dayNumber(new Date()), null); // a new day began while the page was away
+  } else if (G.path.length > 1) startClock();
+}
+document.addEventListener('visibilitychange', wake);
+window.addEventListener('focus', wake);
+window.addEventListener('pageshow', wake);
+
+function start(carried) {
+  loadStore();
+  syncSoundButton();
+  openDay(dayNumber(new Date()), carried && carried.cur ? carried.cur : null);
+  startCloud();
+}
+// Keep a half-drawn line across a page update when the viewer supports it.
+var hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) {
+  hot.snapshot(function () {
+    return G && !G.locked && !G.replay ? { cur: { d: G.key, p: G.path.slice(), ms: Math.round(elapsed()), c: G.checks } } : {};
+  });
+}
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+</script>
+</body>
+</html>
