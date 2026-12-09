@@ -1,0 +1,16 @@
+{
+  "name": "Word Ladder",
+  "short_name": "Word Ladder",
+  "description": "One puzzle a day. Climb from one word to another, changing one letter at a time.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#24392f",
+  "theme_color": "#5a3b22",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

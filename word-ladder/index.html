@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Word Ladder</title>
+<meta name="description" content="One puzzle a day. Climb from one word to another, changing one letter at a time.">
+<meta name="theme-color" content="#5a3b22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Word Ladder">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Style: Lemo-Opuscar "Chalkboard". A clean, freshly wiped classroom slate
+     in deep ink green, in a wooden frame with a chalk tray. Three chalks only:
+     white for structure, yellow for the word you're climbing to, pale pink for
+     a second hand (hints and the answer). A ladder is chalked on the board and
+     every word you find is written on the next rung. */
+  --slate: #24392f;
+  --slate-2: #2d4639;
+  --wood: #6b4527;
+  --wood-dark: #4a2e19;
+  --wood-hi: #8a5c36;
+  --chalk: #f3f1e7;
+  --chalk-dim: rgba(243,241,231,.55);
+  --chalk-faint: rgba(243,241,231,.22);
+  --yellow: #f5d867;
+  --pink: #f2b5c4;
+  --wall: #d9cdb4;
+  --sketch: "Cabin Sketch", "Chalkboard SE", "Comic Sans MS", cursive;
+  --hand: "Patrick Hand", "Chalkboard SE", "Comic Sans MS", cursive;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--wall);
+  background-image: radial-gradient(circle at 50% 0, #e7dcc4, #c9bb9d 90%);
+  color: var(--chalk);
+  font: 20px/1.3 var(--hand);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  user-select: none; -webkit-user-select: none;
+}
+[hidden] { display: none !important; }
+.app {
+  max-width: 480px; margin: 0 auto; min-height: 100%;
+  display: flex; flex-direction: column;
+  padding: calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px);
+}
+
+/* ---------- the board ---------- */
+.frame {
+  flex: 1; display: flex; flex-direction: column;
+  border-radius: 10px; padding: 12px 12px 0;
+  background: linear-gradient(160deg, var(--wood-hi), var(--wood) 30%, var(--wood-dark));
+  box-shadow: 0 10px 24px rgba(60,40,20,.35), inset 0 1px 0 rgba(255,255,255,.15);
+}
+.board {
+  position: relative; flex: 1; min-height: 0;
+  border-radius: 3px; overflow: hidden;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    radial-gradient(ellipse at 30% 20%, var(--slate-2), transparent 60%),
+    radial-gradient(ellipse at 80% 85%, #2a4236, transparent 55%),
+    var(--slate);
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,.25), inset 0 0 40px rgba(0,0,0,.35);
+  display: flex; flex-direction: column;
+}
+.chalk { text-shadow: 0 0 1px rgba(243,241,231,.6), 0 0 6px rgba(243,241,231,.12); }
+.head {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 10px 14px 0;
+}
+.head h1 { margin: 0; font: 700 30px/1 var(--sketch); letter-spacing: .5px; }
+.head .date { color: var(--chalk-dim); font-size: 16px; margin-top: 2px; }
+.score { text-align: right; font-size: 16px; color: var(--chalk-dim); line-height: 1.25; }
+.score b { color: var(--chalk); font-weight: normal; font-size: 20px; }
+.score .y { color: var(--yellow); }
+
+.ladder-wrap { position: relative; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 4px 0 6px; scrollbar-width: none; }
+.ladder-wrap::-webkit-scrollbar { display: none; }
+.ladder { position: relative; margin: auto auto 0; flex: none; width: 230px; display: flex; flex-direction: column; }
+.rails { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.rung { position: relative; height: 54px; display: flex; align-items: center; justify-content: center; }
+.rung svg.bar { position: absolute; left: 0; right: 0; top: 50%; width: 100%; height: 12px; transform: translateY(-50%); overflow: visible; }
+.word {
+  position: relative; z-index: 1; font: 700 34px/1 var(--sketch); letter-spacing: 9px; text-transform: uppercase;
+  padding: 0 10px 0 19px; background: var(--slate); border-radius: 6px;
+  background: radial-gradient(ellipse, var(--slate) 55%, transparent 75%);
+}
+.word.goal { color: var(--yellow); text-shadow: 0 0 1px rgba(245,216,103,.7), 0 0 8px rgba(245,216,103,.18); }
+.word.hint { color: var(--pink); text-shadow: 0 0 1px rgba(242,181,196,.6); }
+.word.empty { padding: 0 10px; letter-spacing: 0; }
+.word.empty i { display: inline-block; width: 22px; height: 3px; margin: 0 6px; border-radius: 2px; background: var(--chalk-faint); vertical-align: middle; }
+.word .ch { color: var(--yellow); }
+.tag { position: absolute; left: -44px; font-size: 14px; color: var(--chalk-dim); transform: rotate(-4deg); z-index: 2; }
+.tag.r { left: auto; right: -40px; }
+.write-in { animation: write .55s steps(8) both; }
+@keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.wipe { animation: wipe .35s ease-in both; }
+@keyframes wipe { to { opacity: 0; filter: blur(4px); transform: translateX(30px); } }
+
+.note {
+  min-height: 30px; text-align: center; font-size: 19px; padding: 0 10px 6px; color: var(--chalk);
+}
+.note.pink { color: var(--pink); }
+.note.yellow { color: var(--yellow); }
+
+/* ---------- the tray (input) ---------- */
+.tray {
+  margin: 0 -12px; padding: 10px 12px 12px;
+  background: linear-gradient(var(--wood-dark), var(--wood) 18%, var(--wood-dark));
+  border-radius: 0 0 10px 10px;
+  box-shadow: inset 0 3px 4px rgba(0,0,0,.35);
+}
+.slots { display: flex; gap: 10px; justify-content: center; margin-bottom: 10px; }
+.slot {
+  width: 54px; height: 60px; border-radius: 8px; border: none;
+  background: var(--slate); color: var(--chalk);
+  font: 700 34px/60px var(--sketch); text-transform: uppercase; text-align: center;
+  box-shadow: inset 0 0 0 2px rgba(243,241,231,.15), 0 2px 0 rgba(0,0,0,.3);
+  padding: 0; cursor: pointer;
+}
+.slot.sel { box-shadow: inset 0 0 0 3px var(--yellow), 0 2px 0 rgba(0,0,0,.3); color: var(--yellow); }
+.slot.nudge { box-shadow: inset 0 0 0 3px var(--pink), 0 2px 0 rgba(0,0,0,.3); }
+.slot.changed { color: var(--yellow); }
+.keys { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; margin-bottom: 8px; }
+.keys .r2 { grid-column: span 10; display: grid; grid-template-columns: .5fr repeat(9, 1fr) .5fr; gap: 5px; }
+.keys .r3 { grid-column: span 10; display: grid; grid-template-columns: 1.5fr repeat(7, 1fr) 1.5fr; gap: 5px; }
+.key {
+  height: 44px; border: none; border-radius: 6px; padding: 0;
+  background: #efe9d8; color: #3b2a1c; font: 22px/44px var(--hand); text-transform: uppercase;
+  box-shadow: 0 2px 0 #a8946f; cursor: pointer;
+}
+.key:active, .btn:active, .slot:active { transform: translateY(1px); box-shadow: none; }
+.key.blank { visibility: hidden; }
+.row { display: flex; gap: 8px; }
+.btn {
+  flex: 1; height: 46px; border: none; border-radius: 8px; cursor: pointer;
+  font: 21px/46px var(--hand); color: #3b2a1c; background: #efe9d8; box-shadow: 0 2px 0 #a8946f;
+}
+.btn.go { background: var(--yellow); box-shadow: 0 2px 0 #b59a32; flex: 1.4; }
+.btn.ghost { background: transparent; color: var(--chalk); box-shadow: inset 0 0 0 2px rgba(243,241,231,.35); }
+.btn.small { flex: none; padding: 0 14px; }
+
+.done { text-align: center; padding: 4px 4px 2px; }
+.done p { margin: 0 0 10px; font-size: 19px; color: var(--chalk); }
+.done .row { margin-bottom: 8px; }
+.links { display: flex; justify-content: space-between; padding: 8px 4px 0; font-size: 15px; }
+.links button { background: none; border: none; color: rgba(243,241,231,.75); font: 16px var(--hand); text-decoration: underline; text-underline-offset: 3px; padding: 4px; cursor: pointer; }
+
+/* ---------- how-to sheet ---------- */
+.sheet { position: fixed; inset: 0; background: rgba(30,20,10,.55); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+.sheet .card {
+  width: 100%; max-width: 480px; background: var(--slate); color: var(--chalk);
+  border-top: 10px solid var(--wood); border-radius: 14px 14px 0 0;
+  padding: 18px 22px calc(env(safe-area-inset-bottom) + 18px);
+}
+.card h2 { margin: 0 0 8px; font: 700 26px var(--sketch); }
+.card p { margin: 0 0 10px; font-size: 19px; }
+.card .ex { color: var(--chalk-dim); letter-spacing: 3px; font-family: var(--sketch); font-size: 22px; }
+.card .ex b { color: var(--yellow); font-weight: 700; }
+.stats { display: grid; grid-template-columns: repeat(4,1fr); text-align: center; margin: 10px 0 14px; }
+.stats b { display: block; font: 700 30px var(--sketch); color: var(--yellow); }
+.stats span { font-size: 15px; color: var(--chalk-dim); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="frame">
+    <div class="board">
+      <div class="head chalk">
+        <div><h1>Word Ladder</h1><div class="date" id="date"></div></div>
+        <div class="score" id="score"></div>
+      </div>
+      <div class="ladder-wrap" id="wrap"><div class="ladder" id="ladder"></div></div>
+      <div class="note chalk" id="note"></div>
+    </div>
+    <div class="tray">
+      <div id="play">
+        <div class="slots" id="slots"></div>
+        <div class="keys" id="keys"></div>
+        <div class="row">
+          <button class="btn small" id="erase">Erase</button>
+          <button class="btn" id="nudge">Hint</button>
+          <button class="btn go" id="write">Write it</button>
+        </div>
+      </div>
+      <div id="done" class="done chalk" hidden>
+        <p id="doneText"></p>
+        <div class="row">
+          <button class="btn go" id="share">Share</button>
+          <button class="btn" id="practice">Practice ladder</button>
+        </div>
+      </div>
+      <div class="links">
+        <button id="howBtn">How to play</button>
+        <button id="giveUp">Show me a way</button>
+        <button id="statsBtn">Stats</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="how" hidden>
+  <div class="card chalk">
+    <h2>How to climb</h2>
+    <p>Start at the bottom word. Get to the <span style="color:var(--yellow)">yellow</span> word at the top.</p>
+    <p>Each rung, change one letter. Every rung has to be a real word.</p>
+    <p class="ex">cold → co<b>r</b>d → c<b>a</b>rd → <b>w</b>ard → war<b>m</b></p>
+    <p>The empty rungs show the shortest climb. Tap a letter, tap a new one, then <b>Write it</b>. A new ladder appears every day.</p>
+    <button class="btn go" style="width:100%" data-close>Let's climb</button>
+  </div>
+</div>
+<div class="sheet" id="statsSheet" hidden>
+  <div class="card chalk">
+    <h2>Your climbs</h2>
+    <div class="stats" id="statsGrid"></div>
+    <p id="statsLine" style="color:var(--chalk-dim)"></p>
+    <button class="btn go" style="width:100%" data-close>Close</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var DATA = {"words": "abed abet able ably abut acca aced aces ache achy acid acme acne acre acta acts actu acyl adds aeon aero afar agar aged agee agen ager ages agha agua ahem ahoy aide aids ails aims aint aire airs airy ajar akin alan alas alba alec ales alfa alga alls ally alma alms aloe alps also alto alts alum amar amas amen ames amid amin amir amis amla amma ammo amok amor amps anas anda ands anew anil ankh anna anon ante anti ants apes apex apse aqua arca arch arcs ards area ares argo aria arid arms army arts arty aryl ashy asks asta atar atom atop atta auld aunt aura auto aves avid away awed awry axed axes axis axle axon baal baba babe babu baby bach back bade bags baht bail bain bait baka bake baku bald bale bali balk ball balm balu banc band bane bang bani bank bans bara barb bard bare bari bark barn bars baru base bash bask bass bast bate bath bats batt baud bawl bays bead beak beal beam bean bear beat beau beck beds beef beek been beer bees beet begs bela bell belt bend bene beng beni benn bent berg berm bess best beta beth bets bevy bias bibb bibi bibs bide bids bien bier biff bigg bigs bike bile bill bind bing binh bins bint bios bird bite bits blah blas bled blip blob bloc blot blow blue blur boar boas boat boba bobo bobs bock bode body bogo bogs boho boil bola bold bole boll bolo bolt bomb bond bone bong bonk bony boof book bool boom boon boos boot bora bord bore borg born boro bose bosh boss both bots bott bout bowl bows boxy boys bozo brad brae brag bran bras brat bray bred bree bret brew brig brim brin brit brow brut bubs buck buda buds buff bugs bulb bulk bull bump bums bund bung bunk buns bunt buoy bure burg burl burn burp burr burt bury bush buss bust busy buts buys buzz byes cabs cade cage cain cake calf call calm cals came camp cams cane cans cant cape caps card care carl carp carr cars cart case cash cask cass cast cate cats cava cave cede cell celt cent cern cess cest chad chai chal cham chao chap char chas chat chee chef chew chia chic chih chil chin chip chit choc chol chop chow chub chug chum chun cigs cine cite city clad clam clan clap claw clay clef clem clip clit clod clog clot club clue coal coat coax coca coco coda code coed cogs coho coil coin coke cola cold cole coli coll colt coma comb come cond cone conn cons cook cool coop coos coot copa cope cops copy cora cord core cork corn corp cost cosy cote cots coup cove cowl cows cozy cpus crab crag cram craw crea cree crew crib croc crop crow crum crux cube cubs cuck cued cues cuff cull cult cups curb curd cure curl curt cusp cuss cute cuts cyan cyst czar dabs dada dade dads daft dais dale dali dama dame damp dams dang dank dans dare dari dark darn dart dash dass data date daud davy dawn days daze dead deaf deal dean dear debs debt deck deed deem deep deer dees deft defy dele dell demi dene dens dent deny dere dern desi desk deva devs dewy dial dian dibs dice died diem dier dies diet digs dike dill dime dine ding dink dint dips dire dirk dirt disc dish disk diss dita diva dive dock docs dodd dodo doer does doge dogs dole doll dolt dome doms done dong dons dont doom doon door dope dork dorm dorn dory dosa dose doss dots doty dour dove dowd down doze drab drag dram draw dray drew drip drop drug drum dual dubs duck duct dude duds duel dues duet duff duke dull duly duma dumb dump dune dung dunk duns duos dupe dura duro dusk dust duty dyad dyed dyer dyes each earl earn ears ease east easy eats ebbs echo eddy edge edgy edit eels eggs egos elan elks elle elms else emir emit emma empt emus ends ents envy eons epic eras eric eros espy etch etna even ever eves evil ewes exam exes exit exon eyed eyes eyre face fact fade fads fail fain fair fake fall fame fang fans fare farm faro fars fash fast fate fats faun faux fawn faze fear feat feds feed feel fees fell felt fend fens fern fess fest fete feud fiat fico fide fife fifo figs file fill film filo fils find fine fink fins fire firm firs fish fist fits five fizz flag flak flam flan flap flat flaw flax flay flea fled flee flew flex flip flit flog flop flow flue flux flys foal foam foci foes foil fold folk fond font food fool foot fora ford fore fork form fort foul four fowl foxy frag frat fray free fret frog from fuel fuji full fume fund funk furs fury fuse fuss fuze fuzz gabi gaby gaff gaga gage gags gain gait gala gale gall gals galt game gang gans gant gaol gape gaps gara garb gare gash gasp gass gata gate gats gave gawk gays gaze gear geek gees gels gems gena gene gens gent germ gers gets ghat ghee gifs gift gigs gild gill gilt gimp ging gins girl giro gish gist give glad glam glee glen glib glob glow glue glum glut gnat gnaw goad goal goat gobi gobs gods goel goer goes goff gogo gold golf gone gong good goof goon gora gore gory gosh goss gots gout gove gown grab grad gram gras gray grew grey grid grim grin grip gris grit grog gros grow grub guan guff gulf gull gulp gump gums guna gunk guns gurl guru gush gust guts guys gyms gyro hack hail hain hair haji hajj hake haku hala hale half hall halo halt hams hand hank hans hard hare hark harm harp hart hash hate hath hats haul haus have hawk haya hays haze hazy head heal heap hear heat heck heed heel heer heft heir helm help heme hemp hems hens herb herd here hero hers hewn hick hide hifi high hike hill hilt hind hing hint hips hire hiro hiss hist hits hive hoax hobo hock hoes hogs hold hole holl holm holt holy home hone hong honk hood hoof hook hoon hoop hoot hope hopi hops hora horn hose host hots hour hove howe howl hows hoya hubs huck hued hues huff huge hugs hula hulk hull hulu hump hums hung hunk hunt hurl hurt hush husk huts hymn hypo ibex ibid ibis iced ices icky icon idea ides idle idly idol iffy ilia ills imam imps inch indy ines ings inks inky inns inst into ions iota iris irks iron isle isms itch item iter itis ives iwas jabs jack jade jags jail jake jama jamb jami jams jane japs jara jarl jars jaws jays jazz jean jeep jeff jell jerk jess jest jets jibe jigs jing jinn jinx jive jobs jock joes joey jogs join joke jolt josh joss joys juba judo jugs juju juke jump june junk jure jury just jute juts kaka kala kale kali kana kang karo kath kats kava kayo keck keel keen keep kegs kell kelp kemp keno kent kept kern keto keys khan kick kids kiel kiki kill kiln kilo kilt kind king kink kino kiri kirk kish kiss kite kith kits kiva kivu kiwi knee knew knit knot know knut koda kohl koko kola kolo kona kore kors koto kuan kung kwan kyle labs lace lack lacs lacy lads lady lags laid lain lair lake lalo lama lamb lame lamp land lane lans laps lard lark lars lash lass last lata late laud lava lawn laws lays lazy lead leaf leak leal lean leap lear leas lech leds leed leek leer lees left legs lend leno lens lent less lest lets levy lewd liar lice lich lick lido lids lied lien lier lies lieu life lift like lily limb lime limo limp lina line ling link linn lino lint lion lipa lips lira lire lisp liss list lite live load loaf loam loan lobe lobo loca loch loci lock loco lode loft logo logs loin loma lone long look loom loon loop loos loot lope lora lord lore lori lose loss lost lots loud loup love lows lube luce luck lucy ludo luff luge lugs luke lull lulu lump luna lune lung lunt lupe lure lurk lush lusk lust lute luxe lynx lyra lyre mace mack macs made mads mage magi mags maha maid mail maim main make maki mako mala male mali mall malo malt mana mane mang mani mano mans many maps marc mare mark marl maro mars mart maru mary masa mase mash mask mass mast mate math mats maud maul maus maya mays maze mead meal mean meat meek meet mein mela meld mell melt memo mems mend meng mens ment menu mere mesa mesh meso mess meta mete mets mews mian mica mice mick mids mien mies migs mike mila mild mile milk mill milo mils milt mime mims mina mind mine ming mink mino mins mint minx mire miro mise miss mist mite mitt moan moat mobs mock mode mohr mojo mola mold mole moll molt moly momo mona mone mong monk mono mons mood moon moor moos moot mops mora more morn moro mort moss most mote moth mots mott move much muck mudd muff mugs muir mule mull mums mung mura muse mush musk muss must mute mutt myst myth naam nach nada naga nags naik nail name nana nano napa nape naps nars nary nash nasi nast nats nave navy neal near neat neck need neem neet nema neon ness nest nets nett neve news newt next nibs nice nick nigh nils nine nips nits nock node nods noel noes noir noll noma nome none nono nook noon nope nori norm nose nosy note nots noun nous nova nowt nuke null numb nuns nuts oaks oars oath oats oban obey obit oboe ochs odds odes odor offs ogle ogre ohms oils oily okay okey okra olds oled omen omer omit once ones only onto onus onyx ooze opal open opts opus oral oras orbs orcs oreo ores otto ouch ours oust outs oval oven over ovum owed owes owls owns oxen pace pack paco pacs pact pads page pail pain pair pais pale pali pall palm pals pane pang pans pant papa pape para pare pari park parr pars part pass past pata pate path pats pave pawn paws pays peak peal pear peas peat peck pecs peds peed peek peel peen peep peer pees pegs pell pelt pens pent peon peri perk perm pers pert pesa peso pest pete pets pews phew pica pick pico pics pied pier pies piet pigs pika pike pile pill pimp pina pine ping pink pino pins pint pipe pips pish pita pith pits pity plan plat play plea pleb pled plex plop plot plow ploy plug plum plus poco pods poem poet poke pole polk poll polo poly pomp poms pond pong pons pont pony poof pooh pool poon poor pope pops pore pork port pose posh poss post pots pour pout pows pram prat pray prep prey prim prob prod prof prog prop pros prow pubs puck puff pugh pugs puja puke pull pulp puma pump punk puns punt puny pupa pups pure purr push puts putt pyke pyre pyro quad quan quay quid quin quip quit quiz quod quot race rach rack racy rada rads raff raft raga rage rags raid rail rain rais raja rake rami ramp rams rana rand rang rani rank rann rant raps rapt rare rasa rash rasp rata rate rath rats rave raya rays raze read real ream reap rear redd rede redo reds reed reef reek reel reem rees refs regs rein reis reit rely rend rent reps resp rest reve revs rhea rial rias ribs rice rich rick ride ries rife riff rift rigs rile rima rime rims rind ring rink rios riot ripa ripe rips rise risk rita rite riva rive road roam roan roar robe robs rock rode rods role roll romp rood roof rook room root rope rory rose ross rosy rota rote roto rots rout rove rows roxy rubs ruby ruck rudd rude ruff rugs ruin rukh rule rump rune rung runs runt rupa ruse rush rusk rust ruth ruts saas sack saco sacs sade sado sadr safe saga sage saic said sail sais sake saki sale salt same sams sand sane sang sank sans sant sapa saps sari sark sars sasa sash sass sate sats save sawn saws saya says scab scam scan scar scat scot scud seal seam sear seas seat secs sect seed seek seem seen seep seer sees self sell semi send sens sent sept sera serf sess seth sets sewn sext shad shag shah sham shan shat shaw shay shea shed shee sher shes shih shim shin ship shiv shod shoe shoo shop shor shot shou show shun shut sick side sidi sift sigh sign silk sill silo silt sima simp sina sind sine sing sink sins sion sips sire sirs sisi site sith sits siva size skew skid skim skin skip skis skit slab slag slam slap slat slaw slay sled slew slid slim slip slit slob slog slop slot slow slug slum slur smit smog smug smut snag snap snip snob snot snow snub snug soak soap soar sobs sock soda sofa soft soho soil sola sold sole soli solo soma some song sons sook soon soot soph sora sore sort soul soup sour sous sown sows soya spam span spar spas spat spay spec sped spew spin spit spot spry spud spun spur stab stag stam star stay stem sten step ster stew stir stop stow stub stud stun subs such suck suds sued sues suet suit sulk sump sums sung sunk suns supa sura sure surf swab swag swam swan swap swat sway swig swim swot swum syed sync syne tabs tabu tack tact taft tags taha tail tain tait take tala talc tale tali talk tall tame tamp tana tang tank tans taos tape taps tara tare tarn taro tarp tarr tars tart tash task tass tate tats taut taxi teak teal team tear teas teat tech teed teen tees tele tell temp tend teng tens tent tera term tern test tete text than thar that thaw thee them then thes they thin this thon thos thou thro thud thug thus tice tick tics tide tidy tied tien tier ties tiff tile till tilt time tine ting tink tins tint tiny tips tire tite titi toad tobe toby tock toed toes tofu toga toho toil toke told toll tomb tome toms tone tong tonk tons tony took tool toon toot topo tops tora tore torn toro tort toru tory tosh toss tote toto tots tour tous tout town toys tram trap tray tree trek trey trig trim trio trip tris trod tron trot troy true tsar tuan tuba tube tubs tuck tues tuff tuft tugs tula tuna tune tung turf turk turn tusk tutu twas twee twig twin twit twos type typo tyre ugly ulla ulna unde undo unit unto upon ural urea urge uric urns used user uses utes vail vain vale vamp vane vans vari vary vase vast vats veal veep veer veil vein vela vell vent vera verb vert very vest veto vets vial vice vied view vila vile vill vina vine vino visa vise vita viva vive void vole vols volt vote vows wack wade wadi wads waft wage wags waif wail wain wait waka wake wale wali walk wall walt wand wane wang want ward ware wark warm warn warp wars wart wary wash wasp wass wast watt wave wavy wawa waxy ways weak wean wear webs weds weed week ween weep weft weir weld well welt went wept were wert west wets weve wham what when whet whew whey whig whim whip whit whiz whoa whom whoo whos whys wich wick wide wife wigs wild wile will wilt wily wimp wind wine wing wink wins wipe wird wire wiry wise wish wisp with wits woes woke wold wolf womb wong wont wood woof wool woon word wore work worm worn wort wove wows wrap wren writ wuss wynn xiii xvii xxii xxiv xxvi yair yale yams yang yank yard yarn yawn yaya yeah year yell yelp yoga yogi yoke yolk yore york youd your yous yuan yuck yule yurt zain zany zeal zero zest zeta zinc zine zing zips zits zone zoom zoos", "puzzles": ["jeanzone", "milkjack", "solosure", "hurtrail", "wardpool", "beamtill", "halfwire", "flagskin", "fivefelt", "havedeny", "holywing", "felltext", "waitbust", "huntrate", "talejust", "polllose", "packfirm", "hacklamp", "dutylose", "tendfact", "corewave", "fuelmarc", "knewboot", "bullnest", "fakeball", "seeddude", "thintour", "firemust", "longmine", "firmjake", "thatcant", "solejack", "disktask", "timemeat", "inchback", "flatgrew", "mustgene", "weakbird", "droploan", "talkheal", "selfsept", "dirtgang", "stopthem", "folkgrab", "singwore", "warmlift", "workpair", "liftbold", "hookboth", "heckcent", "emmaalan", "giftfilm", "rarecoat", "foolsilk", "peteboom", "wirehung", "nearfort", "chatgrip", "gearloop", "waitsave", "bellyork", "milefair", "ovenidea", "rudemilk", "gulfbone", "tonesuch", "tiertale", "palmcent", "willhart", "corppump", "westtear", "mindmary", "sizerage", "noteford", "busteach", "goalcode", "cropcorn", "evenbeen", "lockdark", "sendhope", "votebang", "starslip", "rarebaby", "spinthen", "yeardare", "rushpark", "highmate", "talllord", "finerest", "slampart", "livebend", "visamile", "gonecrop", "dealgoat", "foolwhip", "railcage", "ovenskin", "meanwhat", "seekslot", "techneck", "shoeplot", "pollbaby", "cakepull", "dietport", "spambail", "meresuck", "lacksoft", "toolmain", "raidrest", "buckwarn", "culthuge", "hereload", "porktier", "hurtcall", "nailwarn", "bitemeat", "bulkcash", "curevery", "goodhull", "wordwest", "lungford", "rudefork", "loangene", "slamlord", "shawglad", "seenshop", "taskgoat", "gladmeet", "finejake", "bullchin", "soupheal", "livedust", "shawfeel", "cakepush", "flipprof", "crewthan", "modebang", "hiretear", "caverent", "savehuge", "popecorn", "lucydesk", "agedstay", "pourjoke", "coalsold", "muchpale", "fakeloud", "riotpoor", "manylied", "bitelake", "belltake", "coatdead", "bendmake", "shotwarm", "cutenone", "wingdust", "goalrear", "itemwhom", "archanti", "dukesame", "timethat", "jokewere", "gatemuch", "horniron", "rearbrad", "wellcamp", "filmlane", "surewipe", "cointoll", "popegang", "shedtiny", "hunglied", "hillsoul", "joshwine", "fatemore", "nineneed", "yardbank", "yourpink", "bulkpine", "lockcarl", "yogaworn", "bailpeer", "boldmyth", "haterisk", "formbelt", "readgood", "snapsilk", "listrope", "areaever", "junewide", "keenmail", "clubspam", "sinkgulf", "holemeal", "fourbest", "dollnose", "wearfill", "lukepeak", "mallcave", "nopefind", "singcame", "termseen", "boathack", "maryonly", "wooddisk", "firerush", "treetied", "risepart", "lungboot", "chipsoon", "farmwhip", "wagemenu", "dontfull", "capeborn", "loaddare", "annaside", "finddude", "nonehard", "unitknow", "kinghold", "stopfrom", "flatcrew", "busybelt", "tinymode", "safepain", "wrapbrad", "herepack", "hintharm", "songnote", "giftdone", "justmike", "liarteam", "fellfive", "poormail", "tolddean", "citypoet", "lucypark", "rolldone", "tripwear", "movepine", "lacklife", "buckturn", "solobeen", "needpipe", "likemate", "earnhalf", "wentmean", "comeburn", "thouscan", "liarstay", "merepace", "cuteluck", "bankform", "grewbest", "bodyroof", "prayeast", "tonygolf", "woresink", "keptslow", "torntape", "capehide", "wildbath", "golfmike", "drumplay", "praypunk", "mindsaid", "moreriot", "riceback", "theeturn", "darksuck", "weekwont", "comehate", "yearneck", "ricewild", "textjerk", "onlysell", "sizetank", "sliphair", "corprace", "flowthan", "hoodjune", "mostvote", "overidea", "tilldeny", "werehold", "porkzone", "profshoe", "ninewent", "drawbolt", "playhead", "fromflip", "dietyour", "sortland", "hearcook", "fishhood", "areaalso", "fuelsuit", "mildrate", "allyarmy", "weaktest", "wordharm", "heckfood", "walltold", "sidepast", "luckdeep", "hullfile", "annaarmy", "growroad", "hornholy", "hourpeer", "duckfood", "soilborn", "fallheat", "zerohope", "earncalm", "lambpath", "peakjosh", "knowship", "hidedate", "termnear", "keepwood", "fourpost", "deartony", "roottail", "divejean", "soldreal", "windport", "ballcool", "doseface", "pickmale", "thoulook", "coalpage", "townleaf", "selfdual", "bareboom", "fishcult", "dutyrock", "doorspan", "lambnope", "holecant", "lovesaid", "gamevast", "killrage", "sitetech", "heatmove", "rentseem", "clipmain", "bondwolf", "ringcast", "rickspot", "treetrip", "gearseem", "forkline", "viewthen", "datasand", "beatcode", "feedhunt", "pickmany", "rolegate", "lovehong", "deerpain", "deckjane", "pumpcure", "twinsoap", "everalan", "nosevast", "greybeam", "freedear", "sortgrow", "datatube", "lanejunk", "suitfail", "cooktall", "tendwell", "teamcore", "dollwolf", "nooncole", "songsick", "rootchat", "kindpure", "foulboat", "mythroll", "kneeshop", "griptorn", "filldose", "feedslow", "soonbeer", "hearruin", "testking", "jailsome", "pacebill", "punklook", "laiddirt", "typeluke", "kneespot", "rickcage", "towncole", "facegold", "samesick", "knewshot", "tollfeel", "dukedeck", "costfort", "steplean", "disccost", "purehall", "foldjail", "yardpalm", "noonlist", "evenshed", "yorkcope", "toolboth", "drugbeat", "callwake", "themwine", "beermine", "sentsnow", "bonddead", "drumclay", "navypull", "bodywide", "gainscan", "lionteen", "hintsuch", "dishcope", "wallnext", "cityhire", "clipdraw", "starloop", "coinroom", "rankgive", "kickmake", "landfail", "menucase", "campcopy", "raidmask", "viewthey", "ringtook", "yeahleaf", "skipcase", "nexttune", "worntell", "allyhill", "wisedean", "castfair", "dealwill", "saltchip", "flewmeal", "readbook", "gainwind", "foldpoet", "openacid", "posttank", "likelong", "killease", "flewplot", "soapshow", "dashkept", "keepship", "carlseal", "solerise", "fullweed", "bearreed", "roofseal", "lionlate", "blueplug", "yeahsell", "fallbare", "helpsend", "stepwhen", "wisecalm", "nailwipe", "kentpete", "alsoplan", "awayplug", "millbusy", "celleasy", "khanrain", "riskvisa", "editquit", "wagecoup", "khansent", "tunekick", "withtire", "gamedown", "kylevary", "truetrap", "pileteen", "palefame", "tidepipe", "sandnice", "hongdoor", "trapbear", "blowgrey", "stemdeep", "richsang", "shutdown", "oralseat", "semidesk", "navysail"]};
+  var WORDS = DATA.words.split(' ');
+  var DICT = new Set(WORDS);
+  var PUZ = DATA.puzzles;
+  var KEY = 'word-ladder-v1';
+  var EPOCH = new Date(2026, 11, 9);
+
+  // ---------- helpers ----------
+  function dayKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function dayNum(d) { var a = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((a - EPOCH) / 864e5); }
+  function diff(a, b) { var n = 0; for (var i = 0; i < 4; i++) if (a[i] !== b[i]) n++; return n; }
+  function neighbors(w) {
+    var out = [];
+    for (var i = 0; i < 4; i++) for (var c = 97; c < 123; c++) {
+      var ch = String.fromCharCode(c); if (ch === w[i]) continue;
+      var x = w.slice(0, i) + ch + w.slice(i + 1); if (DICT.has(x)) out.push(x);
+    }
+    return out;
+  }
+  function path(from, to) { // shortest path (BFS), includes both ends
+    if (from === to) return [from];
+    var prev = {}; prev[from] = null; var q = [from], h = 0;
+    while (h < q.length) {
+      var u = q[h++], ns = neighbors(u);
+      for (var i = 0; i < ns.length; i++) {
+        var v = ns[i]; if (v in prev) continue; prev[v] = u;
+        if (v === to) { var p = [v]; while (prev[p[0]] !== null) p.unshift(prev[p[0]]); return p; }
+        q.push(v);
+      }
+    }
+    return null;
+  }
+
+  // ---------- state ----------
+  function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.days) return s; } catch (e) {} return { days: {}, seenHow: false }; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  var S = load();
+  var today = new Date();
+  var TK = dayKey(today);
+  var n = dayNum(today);
+  var dailyPair = PUZ[((n % PUZ.length) + PUZ.length) % PUZ.length];
+
+  var G; // current game
+  function newGame(pair, daily) {
+    var start = pair.slice(0, 4), goal = pair.slice(4);
+    return { start: start, goal: goal, best: path(start, goal).length - 1, steps: [start], hints: 0, status: 'playing', daily: daily };
+  }
+  function startDaily() {
+    var rec = S.days[TK];
+    if (rec && rec.pair === dailyPair) {
+      G = newGame(dailyPair, true); G.steps = rec.steps; G.hints = rec.hints || 0; G.status = rec.status;
+    } else {
+      G = newGame(dailyPair, true); persist();
+    }
+  }
+  function persist() {
+    if (!G.daily) return;
+    S.days[TK] = { pair: dailyPair, steps: G.steps, hints: G.hints, status: G.status, best: G.best };
+    save();
+  }
+  function streak() {
+    var d = new Date(today.getFullYear(), today.getMonth(), today.getDate()), s = 0;
+    var r = S.days[dayKey(d)];
+    if (!(r && r.status === 'won')) d.setDate(d.getDate() - 1); // today still open doesn't break it
+    while (true) { r = S.days[dayKey(d)]; if (r && r.status === 'won') { s++; d.setDate(d.getDate() - 1); } else break; }
+    return s;
+  }
+  function stats() {
+    var keys = Object.keys(S.days).sort(), won = 0, perfect = 0, longest = 0, run = 0, prev = null;
+    keys.forEach(function (k) {
+      var r = S.days[k];
+      var d = new Date(k + 'T00:00:00');
+      if (r.status === 'won') {
+        won++; if (r.steps.length - 1 === r.best) perfect++;
+        run = (prev && Math.round((d - prev) / 864e5) === 1) ? run + 1 : 1; prev = d;
+        if (run > longest) longest = run;
+      } else { run = 0; prev = null; }
+    });
+    return { played: keys.filter(function (k) { return S.days[k].status !== 'playing' || S.days[k].steps.length > 1; }).length, won: won, perfect: perfect, longest: longest };
+  }
+
+  // ---------- UI ----------
+  var $ = function (id) { return document.getElementById(id); };
+  var cur, sel = -1, nudgeAt = -1, lastAdded = -1;
+
+  function chalkLine(w) { // a slightly wobbly chalk rung
+    var y1 = (Math.random() * 3 - 1.5).toFixed(1), y2 = (Math.random() * 3 - 1.5).toFixed(1);
+    return '<svg class="bar" viewBox="0 0 230 12" preserveAspectRatio="none"><path d="M6 ' + (6 + +y1) + ' Q115 ' + (5 + +y2) + ' 224 ' + (6 - +y1) + '" stroke="rgba(243,241,231,.75)" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg>';
+  }
+  var rungSeed = [];
+  function renderLadder() {
+    var L = $('ladder'), steps = G.steps, best = G.best;
+    var won = G.status === 'won', gaveUp = G.status === 'gaveup';
+    var rows = []; // from top to bottom
+    rows.push({ w: G.goal, cls: 'goal', tag: 'top' });
+    if (gaveUp) {
+      var p = path(steps[steps.length - 1], G.goal) || [];
+      for (var i = p.length - 2; i >= 1; i--) rows.push({ w: p[i], cls: 'hint' });
+    } else if (!won) {
+      var used = steps.length - 1;
+      var blanks = Math.max(used < best ? 0 : 1, best - 1 - used);
+      for (var b = 0; b < blanks; b++) rows.push({ w: '<i></i><i></i><i></i><i></i>', cls: 'empty' });
+    }
+    var upto = won ? steps.length - 2 : steps.length - 1;
+    for (var j = upto; j >= 0; j--) {
+      var w = steps[j], prev = steps[j - 1];
+      rows.push({ w: w, cls: j === 0 ? '' : '', idx: j, prev: prev, tag: j === 0 ? 'start' : '' });
+    }
+    var html = '';
+    rows.forEach(function (r, k) {
+      var word = '';
+      if (r.prev) { for (var i = 0; i < 4; i++) word += r.w[i] !== r.prev[i] ? '<span class="ch">' + r.w[i] + '</span>' : r.w[i]; }
+      else word = r.w;
+      var anim = r.idx === lastAdded ? ' write-in' : '';
+      var tag = r.tag === 'top' ? '<span class="tag r">goal</span>' : r.tag === 'start' ? '<span class="tag">start</span>' : '';
+      html += '<div class="rung">' + chalkLine() + tag + '<span class="word chalk ' + r.cls + anim + '">' + word + '</span></div>';
+    });
+    L.innerHTML = '<svg class="rails" preserveAspectRatio="none" viewBox="0 0 230 100"><path d="M8 0 L6 100" stroke="rgba(243,241,231,.8)" stroke-width="3.5" vector-effect="non-scaling-stroke" fill="none"/><path d="M222 0 L224 100" stroke="rgba(243,241,231,.8)" stroke-width="3.5" vector-effect="non-scaling-stroke" fill="none"/></svg>' + html;
+    lastAdded = -1;
+    var wrap = $('wrap'); wrap.scrollTop = wrap.scrollHeight;
+  }
+  function renderScore() {
+    var used = G.steps.length - 1;
+    var top = G.daily ? 'streak <b class="y">' + streak() + '</b>' : '<b class="y">practice</b>';
+    $('score').innerHTML = top + '<br>steps <b>' + used + '</b> · best <b>' + G.best + '</b>';
+    $('date').textContent = G.daily ? today.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) : 'just for fun';
+  }
+  function renderSlots() {
+    var last = G.steps[G.steps.length - 1], h = '';
+    for (var i = 0; i < 4; i++) {
+      var c = 'slot' + (i === sel ? ' sel' : '') + (i === nudgeAt && i !== sel ? ' nudge' : '') + (cur[i] !== last[i] ? ' changed' : '');
+      h += '<button class="' + c + '" data-i="' + i + '" aria-label="letter ' + (i + 1) + '">' + cur[i] + '</button>';
+    }
+    $('slots').innerHTML = h;
+  }
+  function buildKeys() {
+    var r1 = 'qwertyuiop', r2 = 'asdfghjkl', r3 = 'zxcvbnm', h = '';
+    for (var i = 0; i < r1.length; i++) h += '<button class="key" data-k="' + r1[i] + '">' + r1[i] + '</button>';
+    h += '<div class="r2"><span></span>'; for (i = 0; i < r2.length; i++) h += '<button class="key" data-k="' + r2[i] + '">' + r2[i] + '</button>'; h += '<span></span></div>';
+    h += '<div class="r3"><span></span>'; for (i = 0; i < r3.length; i++) h += '<button class="key" data-k="' + r3[i] + '">' + r3[i] + '</button>'; h += '<span></span></div>';
+    $('keys').innerHTML = h;
+  }
+  function note(t, c) { var e = $('note'); e.textContent = t || ''; e.className = 'note chalk' + (c ? ' ' + c : ''); }
+  function render() {
+    var playing = G.status === 'playing';
+    $('play').hidden = !playing; $('done').hidden = playing;
+    $('giveUp').style.visibility = playing ? 'visible' : 'hidden';
+    renderLadder(); renderScore();
+    if (playing) renderSlots();
+    else {
+      var used = G.steps.length - 1;
+      if (G.status === 'won') {
+        var t = used === G.best ? 'Perfect climb! ' + used + ' steps, same as the best.' : 'You made it in ' + used + ' steps. The best is ' + G.best + '.';
+        if (G.daily) t += ' Streak: ' + streak() + (streak() === 1 ? ' day.' : ' days.');
+        $('doneText').textContent = t;
+      } else {
+        $('doneText').textContent = 'Here’s one way up, in pink. A new ladder tomorrow.';
+      }
+      $('share').hidden = !G.daily;
+      $('practice').textContent = G.daily ? 'Practice ladder' : 'Another one';
+    }
+  }
+  function resetInput() { cur = G.steps[G.steps.length - 1].split(''); sel = -1; nudgeAt = -1; }
+
+  // ---------- actions ----------
+  function tryWrite() {
+    var w = cur.join(''), last = G.steps[G.steps.length - 1];
+    var d = diff(w, last);
+    if (d === 0) return note('Tap a letter to change it.');
+    if (d > 1) return note('Change just one letter.', 'pink');
+    if (!DICT.has(w)) return note('Hmm, "' + w + '" isn’t a word I know.', 'pink');
+    if (G.steps.indexOf(w) !== -1) return note('That one’s already on the ladder.', 'pink');
+    G.steps.push(w); lastAdded = G.steps.length - 1;
+    if (w === G.goal) { G.status = 'won'; note('You reached the top!', 'yellow'); }
+    else {
+      var p = path(w, G.goal);
+      note(p ? (p.length - 1 === 1 ? 'One more step!' : '') : 'Dead end from here. Try Erase.', p ? '' : 'pink');
+    }
+    persist(); resetInput(); render();
+  }
+  function erase() {
+    if (G.steps.length <= 1) { resetInput(); renderSlots(); return note('That’s the start word.'); }
+    var rungs = document.querySelectorAll('.rung .word:not(.goal):not(.empty)');
+    var top = rungs[0];
+    var done = function () { G.steps.pop(); persist(); resetInput(); note(''); render(); };
+    if (top) { top.classList.add('wipe'); setTimeout(done, 330); } else done();
+  }
+  function nudge() {
+    var last = G.steps[G.steps.length - 1], p = path(last, G.goal);
+    if (!p) return note('No way up from here. Erase a rung or two.', 'pink');
+    var next = p[1];
+    for (var i = 0; i < 4; i++) if (next[i] !== last[i]) { nudgeAt = i; break; }
+    G.hints++; persist();
+    cur = last.split(''); sel = nudgeAt; renderSlots();
+    note('Try changing the pink letter.', 'pink');
+  }
+  function giveUp() {
+    if (!confirmUp) { confirmUp = true; note('Tap “Show me a way” again to see an answer.', 'pink'); setTimeout(function () { confirmUp = false; }, 4000); return; }
+    confirmUp = false; G.status = 'gaveup'; persist(); note(''); render();
+  }
+  var confirmUp = false;
+  function share() {
+    var used = G.steps.length - 1;
+    var t = 'Word Ladder ' + today.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ': ' + G.start.toUpperCase() + ' → ' + G.goal.toUpperCase() + ' in ' + used + ' (best ' + G.best + ')' + (used === G.best ? ' ⭐' : '');
+    if (navigator.share) navigator.share({ text: t }).catch(function () {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { note('Copied! Paste it to a friend.', 'yellow'); });
+  }
+  function practice() {
+    var pair; do { pair = PUZ[Math.floor(Math.random() * PUZ.length)]; } while (pair === dailyPair);
+    G = newGame(pair, false); resetInput(); note('A practice ladder. It won’t touch your streak.'); render();
+  }
+  function showStats() {
+    var s = stats();
+    $('statsGrid').innerHTML = '<div><b>' + streak() + '</b><span>streak</span></div><div><b>' + s.longest + '</b><span>longest</span></div><div><b>' + s.won + '</b><span>climbed</span></div><div><b>' + s.perfect + '</b><span>perfect</span></div>';
+    $('statsLine').textContent = s.won ? 'A perfect climb matches the shortest ladder.' : 'Climb today’s ladder to start a streak.';
+    $('statsSheet').hidden = false;
+  }
+
+  // ---------- events ----------
+  $('slots').addEventListener('click', function (e) {
+    var b = e.target.closest('.slot'); if (!b) return;
+    var i = +b.dataset.i; sel = sel === i ? -1 : i; renderSlots();
+  });
+  $('keys').addEventListener('click', function (e) {
+    var b = e.target.closest('.key'); if (!b) return;
+    if (sel < 0) { note('First tap the letter you want to change.'); return; }
+    var last = G.steps[G.steps.length - 1];
+    cur = last.split(''); cur[sel] = b.dataset.k; note(''); renderSlots();
+  });
+  $('write').addEventListener('click', tryWrite);
+  $('erase').addEventListener('click', erase);
+  $('nudge').addEventListener('click', nudge);
+  $('giveUp').addEventListener('click', giveUp);
+  $('share').addEventListener('click', share);
+  $('practice').addEventListener('click', practice);
+  $('howBtn').addEventListener('click', function () { $('how').hidden = false; });
+  $('statsBtn').addEventListener('click', showStats);
+  document.querySelectorAll('.sheet').forEach(function (s) {
+    s.addEventListener('click', function (e) { if (e.target === s || e.target.hasAttribute('data-close')) { s.hidden = true; if (s.id === 'how') { S.seenHow = true; save(); } } });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (G.status !== 'playing') return;
+    if (/^[a-z]$/i.test(e.key)) {
+      if (sel < 0) return;
+      var last = G.steps[G.steps.length - 1]; cur = last.split(''); cur[sel] = e.key.toLowerCase(); renderSlots();
+    } else if (e.key === 'Enter') tryWrite();
+    else if (e.key === 'ArrowLeft') { sel = sel <= 0 ? 3 : sel - 1; renderSlots(); }
+    else if (e.key === 'ArrowRight') { sel = (sel + 1) % 4; renderSlots(); }
+  });
+  // new day while the app sat open
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && dayKey(new Date()) !== TK) location.reload();
+  });
+
+  buildKeys(); startDaily(); resetInput(); render();
+  if (!S.seenHow) $('how').hidden = false;
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
