@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Today's one thing</title>
+<meta name="description" content="Pick the one thing that would make today a win. At night, light your window if you did it.">
+<meta name="theme-color" content="#0e1532">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="One thing">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Style: Lemo-Opuscar "Paper-cut Lightbox". A shadow-box lamp of cut card:
+     back sheets pale and see-through, front sheets nearly black, a warm light
+     glowing through the holes. Your days are little paper houses on the front
+     sheet. Do your one thing and that day's window lights up. */
+  --sky-top: #0a1330;
+  --sky-low: #24346a;
+  --far: #6a86c2;
+  --mid: #3f5a92;
+  --front: #0e1532;
+  --light: #ffb862;
+  --light-hot: #ffd89a;
+  --seal: #c8382a;
+  --cream: #f4ead8;
+  --cream-dim: rgba(244,234,216,.62);
+  --font: "Cormorant Garamond", "Iowan Old Style", Palatino, Georgia, serif;
+  color-scheme: dark;
+}
+body.day {
+  /* morning ladder: warm dawn sky, same dark front sheet */
+  --sky-top: #e9b98a;
+  --sky-low: #f6dcb0;
+  --far: #d39a72;
+  --mid: #9a5a44;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: var(--front); }
+body {
+  color: var(--cream);
+  font: 19px/1.35 var(--font);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+[hidden] { display: none !important; }
+
+/* ---------- the lightbox ---------- */
+.box {
+  position: relative;
+  height: min(52vh, 440px);
+  min-height: 320px;
+  overflow: hidden;
+  background: linear-gradient(var(--sky-top), var(--sky-low) 92%);
+  transition: background 1.2s;
+}
+.box svg.layer { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; display: block; }
+.paper-shadow { filter: drop-shadow(0 -1.5px 0 rgba(255,214,160,.28)) drop-shadow(0 8px 10px rgba(0,0,0,.38)); }
+.grain {
+  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; opacity: .55;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.vignette { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 70px rgba(0,0,0,.45); }
+
+.moon {
+  position: absolute; width: 54px; height: 54px; border-radius: 50%;
+  left: 18%; top: calc(92px + env(safe-area-inset-top));
+  background: radial-gradient(circle at 45% 42%, #fff4d6, #ffe0a0 70%);
+  box-shadow: 0 0 30px 10px rgba(255,214,140,.35), 0 0 90px 30px rgba(255,190,110,.14);
+  transition: all 1.2s;
+}
+body.day .moon {
+  background: radial-gradient(circle at 50% 50%, #fff7e4, #ffd890 70%);
+  box-shadow: 0 0 40px 18px rgba(255,236,190,.55), 0 0 120px 50px rgba(255,220,160,.3);
+  top: calc(100px + env(safe-area-inset-top)); left: 26%;
+}
+.star { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #ffe9c4; opacity: .7; transition: opacity 1.2s; }
+body.day .star { opacity: 0; }
+
+/* header sits in the sky */
+.top {
+  position: absolute; left: 0; right: 0; top: 0; z-index: 5;
+  padding: calc(14px + env(safe-area-inset-top)) 20px 0;
+  display: flex; justify-content: space-between; align-items: flex-start;
+}
+.title { font-weight: 600; font-size: 22px; letter-spacing: .02em; text-shadow: 0 1px 6px rgba(0,0,0,.35); }
+.date { font-style: italic; font-size: 16px; color: var(--cream-dim); }
+body.day .title, body.day .date { color: #3a1d14; text-shadow: none; }
+.streak {
+  text-align: center; min-width: 64px; padding: 6px 10px 7px;
+  background: var(--seal); color: #fff2e2; border-radius: 8px;
+  transform: rotate(3deg);
+  box-shadow: 0 6px 12px rgba(0,0,0,.3), inset 0 0 0 2px rgba(255,240,220,.18);
+}
+.streak b { display: block; font-size: 28px; line-height: 1; font-weight: 700; }
+.streak span { font-size: 13px; letter-spacing: .05em; }
+
+/* houses (svg) */
+.house .win { transition: fill .8s, filter .8s; }
+.house.lit .win { fill: var(--light); filter: url(#glow); }
+.house.today.lit .win { fill: var(--light-hot); }
+.house.waiting .win { fill: #6e5530; }
+.house.missed .win { fill: #1c2648; }
+.house.empty { opacity: .38; }
+.house.empty .win { fill: #1c2648; }
+.house.today .body { stroke: rgba(255,214,160,.35); stroke-width: 1.2; }
+.daylabel { font: 600 11px var(--font); fill: rgba(244,234,216,.5); letter-spacing: .06em; text-anchor: middle; }
+.daylabel.today { fill: var(--light); }
+
+/* paper sparks when you win */
+.spark {
+  position: absolute; width: 7px; height: 7px; background: var(--light-hot);
+  box-shadow: 0 0 8px 2px rgba(255,190,100,.6);
+  pointer-events: none; z-index: 4;
+  animation: rise 2.4s cubic-bezier(.2,.7,.3,1) forwards;
+}
+@keyframes rise {
+  0% { transform: translate(0,0) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; }
+}
+
+/* ---------- the front sheet (content) ---------- */
+main {
+  position: relative;
+  padding: 8px 22px calc(28px + env(safe-area-inset-bottom));
+  max-width: 520px; margin: 0 auto;
+}
+.kicker { margin: 4px 0 10px; font-style: italic; font-size: 18px; color: var(--cream-dim); }
+
+/* the strip of cut paper holding today's thing */
+.strip {
+  position: relative;
+  background: var(--cream);
+  color: #2a1a12;
+  padding: 18px 20px 20px;
+  border-radius: 3px;
+  box-shadow: 0 -2px 0 rgba(255,226,180,.55) inset, 0 3px 0 rgba(0,0,0,.08) inset, 0 12px 26px rgba(0,0,0,.45);
+  transform: rotate(-.6deg);
+  transform-origin: left center;
+  animation: unroll .7s ease-out both;
+}
+.strip::before, .strip::after {
+  /* little pins */
+  content: ""; position: absolute; top: 9px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--seal); box-shadow: 0 1px 2px rgba(0,0,0,.4);
+}
+.strip::before { left: 9px; } .strip::after { right: 9px; }
+@keyframes unroll { from { transform: rotate(-.6deg) scaleX(0); } to { transform: rotate(-.6deg) scaleX(1); } }
+.strip .label { font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: #8a5a40; margin: 0 0 6px; text-align: center; }
+.strip .thing { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+.strip.done { background: #fff2d6; }
+.strip.done .label { color: #b06a1a; }
+.strip.missed { background: #d9d2c4; color: #4a3b33; }
+
+textarea {
+  width: 100%; resize: none;
+  border: 0; outline: 0; background: transparent;
+  font: 600 27px/1.15 var(--font); color: #2a1a12; text-align: center;
+  padding: 0; min-height: 66px;
+}
+textarea::placeholder { color: #b39c88; font-weight: 500; font-style: italic; }
+.count { text-align: right; font-size: 13px; color: #a08670; margin-top: 2px; }
+
+.btn {
+  appearance: none; border: 0; cursor: pointer;
+  display: block; width: 100%;
+  margin-top: 16px; padding: 15px 18px 16px;
+  border-radius: 12px;
+  font: 700 22px/1 var(--font); letter-spacing: .03em;
+  background: var(--light); color: #2a1406;
+  box-shadow: 0 0 22px rgba(255,184,98,.35), 0 4px 0 #b9773a;
+  transition: transform .1s, box-shadow .1s, opacity .2s;
+}
+.btn:active { transform: translateY(3px); box-shadow: 0 0 14px rgba(255,184,98,.3), 0 1px 0 #b9773a; }
+.btn:disabled { opacity: .45; }
+.btn.ghost {
+  background: transparent; color: var(--cream); box-shadow: inset 0 0 0 1.5px rgba(244,234,216,.4);
+}
+.btn.ghost:active { box-shadow: inset 0 0 0 1.5px rgba(244,234,216,.7); transform: translateY(1px); }
+.row { display: flex; gap: 12px; }
+.row .btn { flex: 1; }
+.link {
+  appearance: none; border: 0; background: none; cursor: pointer;
+  display: block; margin: 14px auto 0; padding: 6px 10px;
+  font: italic 500 17px var(--font); color: var(--cream-dim);
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(244,234,216,.3);
+}
+.hint { margin: 18px 0 0; text-align: center; color: var(--cream-dim); font-size: 17px; font-style: italic; }
+.result { margin: 18px 0 0; text-align: center; font-size: 22px; }
+.result small { display: block; margin-top: 4px; font-size: 16px; font-style: italic; color: var(--cream-dim); }
+.stats { margin: 26px 0 0; padding-top: 14px; border-top: 1px solid rgba(244,234,216,.12); display: flex; justify-content: space-around; text-align: center; }
+.stats b { display: block; font-size: 26px; color: var(--light); font-weight: 700; }
+.stats span { font-size: 14px; color: var(--cream-dim); }
+
+.ask { margin-bottom: 4px; }
+.ask .q { margin: 2px 0 10px; font-size: 20px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="box" id="box">
+  <div id="stars"></div>
+  <div class="moon"></div>
+  <!-- far range: pale, see-through -->
+  <svg class="layer paper-shadow" viewBox="0 0 390 470" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="var(--far)" style="transition:fill 1.2s" d="M0 300 L40 250 L78 282 L130 196 L176 262 L214 230 L262 286 L318 206 L360 252 L390 232 L390 470 L0 470 Z"/>
+  </svg>
+  <!-- middle hills -->
+  <svg class="layer paper-shadow" viewBox="0 0 390 470" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="var(--mid)" style="transition:fill 1.2s" d="M0 330 C60 300 110 318 160 300 C220 280 270 312 320 296 C350 288 372 292 390 286 L390 470 L0 470 Z"/>
+    <!-- a few cut firs on the hill -->
+    <g fill="var(--mid)" style="transition:fill 1.2s">
+      <path d="M42 318 l9 -26 l9 26 z M58 314 l7 -20 l7 20 z M300 300 l10 -30 l10 30 z M318 298 l7 -21 l7 21 z M232 300 l8 -22 l8 22 z"/>
+    </g>
+  </svg>
+  <!-- front sheet with the street of days -->
+  <svg class="layer paper-shadow" id="street" viewBox="0 0 390 470" preserveAspectRatio="xMidYMax slice" aria-label="Your street: one house per day">
+    <defs>
+      <filter id="glow" x="-150%" y="-150%" width="400%" height="400%">
+        <feGaussianBlur stdDeviation="3.5" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <path fill="var(--front)" d="M0 392 C70 380 130 384 195 378 C260 372 320 380 390 374 L390 470 L0 470 Z"/>
+    <g id="houses"></g>
+  </svg>
+  <div class="grain"></div>
+  <div class="vignette"></div>
+  <div class="top">
+    <div><div class="title">Today's one thing</div><div class="date" id="date"></div></div>
+    <div class="streak" id="streak"><b id="streakN">0</b><span id="streakWord">nights</span></div>
+  </div>
+</div>
+
+<main id="main"></main>
+
+<script>
+(function () {
+  var KEY = 'one-thing-v1';
+  var state = load();
+  var editing = false;
+
+  function load() {
+    try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.days) return s; } catch (e) {}
+    return { days: {} };
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  function keyOf(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function today() { return new Date(); }
+  function todayKey() { return keyOf(today()); }
+
+  function streak() {
+    var d = today(), n = 0;
+    var t = state.days[keyOf(d)];
+    if (!t || t.status !== 'done') d = addDays(d, -1);
+    while (true) {
+      var e = state.days[keyOf(d)];
+      if (e && e.status === 'done') { n++; d = addDays(d, -1); } else break;
+    }
+    return n;
+  }
+  function stats() {
+    var keys = Object.keys(state.days).sort(), wins = 0, best = 0, run = 0, prev = null;
+    keys.forEach(function (k) {
+      var e = state.days[k];
+      var consecutive = prev && keyOf(addDays(new Date(prev + 'T12:00:00'), 1)) === k;
+      if (e.status === 'done') { wins++; run = consecutive ? run + 1 : 1; if (run > best) best = run; }
+      else run = 0;
+      prev = k;
+      if (e.status !== 'done') prev = null;
+    });
+    return { wins: wins, best: best };
+  }
+  // The most recent earlier day that has a thing but no answer yet (within 3 days).
+  function unanswered() {
+    for (var i = 1; i <= 3; i++) {
+      var k = keyOf(addDays(today(), -i)), e = state.days[k];
+      if (e && e.text && !e.status) return k;
+    }
+    return null;
+  }
+
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+
+  /* ---------- the scene ---------- */
+  function setTimeOfDay() {
+    var h = today().getHours();
+    document.body.classList.toggle('day', h >= 5 && h < 17);
+    var meta = document.querySelector('meta[name=theme-color]');
+    meta.setAttribute('content', document.body.classList.contains('day') ? '#e9b98a' : '#0a1330');
+  }
+  function makeStars() {
+    var box = document.getElementById('stars'), html = '';
+    var seed = 7;
+    function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+    for (var i = 0; i < 26; i++) {
+      html += '<i class="star" style="left:' + (rnd() * 100).toFixed(1) + '%;top:' + (8 + rnd() * 42).toFixed(1) + '%;opacity:' + (.3 + rnd() * .6).toFixed(2) + '"></i>';
+    }
+    box.innerHTML = html;
+  }
+
+  var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function drawStreet() {
+    var g = document.getElementById('houses'), html = '';
+    var N = 7, xs = [26, 76, 124, 172, 222, 270, 336];
+    for (var i = 0; i < N; i++) {
+      var d = addDays(today(), i - (N - 1)), k = keyOf(d), e = state.days[k];
+      var isToday = i === N - 1;
+      var w = isToday ? 56 : 34 + (i % 2) * 4, h = isToday ? 52 : 30 + ((i * 7) % 3) * 5;
+      var x = xs[i] - w / 2, base = 392 - (i % 3), y = base - h;
+      var cls = 'house';
+      if (isToday) cls += ' today';
+      if (!e) cls += isToday ? ' waiting-empty' : ' empty';
+      else if (e.status === 'done') cls += ' lit';
+      else if (e.status === 'not') cls += ' missed';
+      else cls += ' waiting';
+      var roof = isToday ? 30 : 16 + (i % 3) * 3;
+      var ww = isToday ? 18 : 10, wh = isToday ? 20 : 11;
+      html += '<g class="' + cls + '">' +
+        '<path class="body" fill="var(--front)" d="M' + x + ' ' + (base + 2) + ' V' + y + ' L' + (x + w / 2) + ' ' + (y - roof) + ' L' + (x + w) + ' ' + y + ' V' + (base + 2) + ' Z"/>' +
+        (isToday ? '<rect fill="var(--front)" x="' + (x + w - 15) + '" y="' + (y - roof + 4) + '" width="8" height="18"/>' : '') +
+        '<rect class="win" fill="#1c2648" x="' + (x + w / 2 - ww / 2) + '" y="' + (y + (isToday ? 12 : 8)) + '" width="' + ww + '" height="' + wh + '" rx="1.5"/>' +
+        (isToday ? '<rect fill="var(--front)" x="' + (x + w / 2 - .8) + '" y="' + (y + 12) + '" width="1.6" height="' + wh + '"/><rect fill="var(--front)" x="' + (x + w / 2 - ww / 2) + '" y="' + (y + 12 + wh / 2 - .8) + '" width="' + ww + '" height="1.6"/>' : '') +
+        '</g>' +
+        '<text class="daylabel' + (isToday ? ' today' : '') + '" x="' + xs[i] + '" y="' + (base + 20) + '">' + (isToday ? 'TODAY' : DAYS[d.getDay()].toUpperCase()) + '</text>';
+    }
+    g.innerHTML = html;
+
+    var n = streak();
+    document.getElementById('streakN').textContent = n;
+    document.getElementById('streakWord').textContent = n === 1 ? 'win in a row' : 'wins in a row';
+    document.getElementById('date').textContent = today().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  }
+
+  function sparks() {
+    var box = document.getElementById('box');
+    var r = box.getBoundingClientRect();
+    // today's house sits near the right of the street
+    var svg = document.getElementById('street').getBoundingClientRect();
+    var cx = svg.left + svg.width * (336 / 390) - r.left;
+    var cy = r.height * 0.74;
+    for (var i = 0; i < 18; i++) {
+      var s = document.createElement('i');
+      s.className = 'spark';
+      s.style.left = cx + 'px'; s.style.top = cy + 'px';
+      s.style.setProperty('--dx', (Math.random() * 220 - 150) + 'px');
+      s.style.setProperty('--dy', (-120 - Math.random() * 180) + 'px');
+      s.style.setProperty('--rot', (Math.random() * 540 - 270) + 'deg');
+      s.style.animationDelay = (Math.random() * .35) + 's';
+      if (Math.random() < .4) { s.style.width = '5px'; s.style.height = '9px'; }
+      box.appendChild(s);
+      setTimeout(function (el) { el.remove(); }.bind(null, s), 3200);
+    }
+  }
+
+  /* ---------- the front sheet ---------- */
+  function render() {
+    setTimeOfDay();
+    drawStreet();
+    var main = document.getElementById('main');
+    var k = todayKey(), e = state.days[k], html = '';
+    var day = document.body.classList.contains('day');
+
+    var past = unanswered();
+    if (past && !editing) {
+      var pe = state.days[past];
+      var when = past === keyOf(addDays(today(), -1)) ? 'Yesterday' : new Date(past + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long' });
+      html += '<div class="ask">' +
+        '<p class="kicker">Before today, one quick thing</p>' +
+        '<div class="strip"><p class="label">' + when + "'s one thing</p><p class=\"thing\">" + esc(pe.text) + '</p></div>' +
+        '<p class="q">Did it happen?</p>' +
+        '<div class="row"><button class="btn" data-act="past-done">Yes, it did</button><button class="btn ghost" data-act="past-not">Not quite</button></div>' +
+        '</div>';
+      main.innerHTML = html;
+      return;
+    }
+
+    if (!e || editing) {
+      html += '<p class="kicker">' + (day ? 'Good morning.' : 'Still time.') + ' What one thing would make today a win?</p>' +
+        '<div class="strip"><p class="label">Today’s one thing</p>' +
+        '<textarea id="txt" maxlength="80" rows="2" placeholder="Call Grandma back">' + (e ? esc(e.text) : '') + '</textarea>' +
+        '<div class="count" id="cnt"></div></div>' +
+        '<button class="btn" id="setBtn" data-act="set">Light it up</button>' +
+        (editing ? '<button class="link" data-act="cancel">Keep the old one</button>' : '') +
+        '<p class="hint">Just one. It stays here all day.</p>';
+    } else if (!e.status) {
+      html += '<div class="strip"><p class="label">Today’s one thing</p><p class="thing">' + esc(e.text) + '</p></div>' +
+        '<p class="hint">' + (day ? 'Your window is waiting. Come back tonight and tell me how it went.' : 'Evening. Did you do it?') + '</p>' +
+        '<div class="row"><button class="btn" data-act="done">Done!</button><button class="btn ghost" data-act="not">Not today</button></div>' +
+        '<button class="link" data-act="edit">Change it</button>';
+    } else if (e.status === 'done') {
+      var n = streak();
+      html += '<div class="strip done"><p class="label">Done today</p><p class="thing">' + esc(e.text) + '</p></div>' +
+        '<p class="result">Today was a win. Your window’s lit.<small>' + (n > 1 ? n + ' wins in a row. Keep the street glowing.' : 'See you tomorrow morning.') + '</small></p>' +
+        '<button class="link" data-act="undo">Oops, undo</button>';
+    } else {
+      html += '<div class="strip missed"><p class="label">Not today</p><p class="thing">' + esc(e.text) + '</p></div>' +
+        '<p class="result">That’s okay.<small>Tomorrow’s a fresh window. Pick something a little smaller.</small></p>' +
+        '<button class="link" data-act="undo">Oops, undo</button>';
+    }
+
+    var st = stats();
+    html += '<div class="stats"><div><b>' + st.wins + '</b><span>wins so far</span></div><div><b>' + st.best + '</b><span>best run</span></div><div><b>' + Object.keys(state.days).length + '</b><span>days tried</span></div></div>';
+    main.innerHTML = html;
+
+    var txt = document.getElementById('txt');
+    if (txt) {
+      var upd = function () {
+        document.getElementById('setBtn').disabled = !txt.value.trim();
+        document.getElementById('cnt').textContent = txt.value.length > 50 ? (80 - txt.value.length) + ' left' : '';
+      };
+      txt.addEventListener('input', upd);
+      txt.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); if (txt.value.trim()) act('set'); } });
+      upd();
+    }
+  }
+
+  function act(a) {
+    var k = todayKey(), e = state.days[k];
+    if (a === 'set') {
+      var v = document.getElementById('txt').value.trim().replace(/\s+/g, ' ');
+      if (!v) return;
+      state.days[k] = { text: v, status: e && editing ? e.status : null };
+      editing = false;
+    } else if (a === 'edit') { editing = true; }
+    else if (a === 'cancel') { editing = false; }
+    else if (a === 'done') { e.status = 'done'; save(); render(); sparks(); return; }
+    else if (a === 'not') { e.status = 'not'; }
+    else if (a === 'undo') { e.status = null; }
+    else if (a === 'past-done' || a === 'past-not') {
+      var p = unanswered();
+      if (p) state.days[p].status = a === 'past-done' ? 'done' : 'not';
+      save(); render();
+      return;
+    }
+    save(); render();
+    if (a === 'edit') { var t = document.getElementById('txt'); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
+  }
+
+  document.getElementById('main').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-act]');
+    if (b) act(b.getAttribute('data-act'));
+  });
+
+  // When the phone is picked up the next day, roll over to the new day.
+  var shown = todayKey();
+  function check() {
+    var typing = document.getElementById('txt');
+    if (todayKey() !== shown) { shown = todayKey(); editing = false; render(); }
+    else if (!typing) render();
+    else setTimeOfDay();
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  setInterval(function () { if (!document.hidden) check(); }, 60000);
+
+  makeStars();
+  render();
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "Today's one thing",
+  "short_name": "One thing",
+  "description": "Pick the one thing that would make today a win. At night, light your window if you did it.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e1532",
+  "theme_color": "#0a1330",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
