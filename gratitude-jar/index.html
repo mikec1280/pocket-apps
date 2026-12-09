@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gratitude Jar</title>
+<meta name="description" content="Once a day, write one good thing and drop it in the jar. Shake the jar to read an old one.">
+<meta name="theme-color" content="#f3e9d6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gratitude">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Style: Lemo-Opuscar "Watercolor Brush". A page from a painted journal:
+     warm cotton paper, see-through brush washes, notes in handwriting.
+     The paper is the white. Each marble is a little blot of paint, and its
+     colour says which month it was dropped in. Vermilion is kept for one
+     thing only: the date stamp on a note. */
+  --paper: #f3e9d6;
+  --paper-deep: #e8dbc2;
+  --ink: #3b2f27;
+  --ink-soft: #6e5a4a;
+  --glass: #9fb4c4;
+  --accent: #c8442a;
+  --serif: "Cormorant Garamond", "Iowan Old Style", Palatino, Georgia, serif;
+  --hand: "Caveat", "Bradley Hand", "Segoe Print", cursive;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: var(--paper); }
+body {
+  color: var(--ink);
+  font: 19px/1.35 var(--serif);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  background-size: 360px 360px;
+}
+[hidden] { display: none !important; }
+main {
+  max-width: 480px; margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 28px);
+  display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh;
+}
+header { text-align: center; }
+h1 { margin: 0; font-weight: 700; font-size: 34px; letter-spacing: .3px; line-height: 1.05; }
+.sub { margin: 2px 0 0; font-style: italic; font-weight: 500; color: var(--ink-soft); font-size: 18px; }
+
+.stage { position: relative; margin: 4px -20px 0; }
+canvas#jar { display: block; width: 100%; height: min(54vh, 470px); min-height: 330px; touch-action: manipulation; cursor: pointer; }
+.hint {
+  text-align: center; font: 600 22px/1.1 var(--hand); color: var(--ink-soft);
+  margin: -2px 0 6px; min-height: 26px;
+}
+
+.card { margin-top: 6px; }
+.date { font: 500 12px/1 var(--mono); letter-spacing: 2.4px; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 8px; }
+label.q { display: block; font: 700 27px/1.1 var(--hand); margin: 0 0 6px; }
+textarea {
+  width: 100%; min-height: 99px; resize: none;
+  border: 0; border-radius: 4px; padding: 6px 12px;
+  font: 600 24px/29px var(--hand); color: var(--ink);
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 28px, rgba(95,116,134,.22) 28px 29px) 0 6px / 100% 29px local,
+    rgba(255,252,244,.55);
+  box-shadow: inset 0 0 0 1.5px rgba(110,90,74,.22);
+  outline: none;
+}
+textarea:focus { box-shadow: inset 0 0 0 2px rgba(95,116,134,.55); }
+textarea::placeholder { color: rgba(110,90,74,.55); }
+.row { display: flex; gap: 12px; align-items: center; margin-top: 10px; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.btn {
+  position: relative; padding: 11px 22px 12px; font: 700 21px/1 var(--serif);
+  color: #fffaf0; border-radius: 26px 30px 24px 32px / 30px 24px 32px 26px;
+  background: radial-gradient(120% 140% at 30% 20%, #6f8798 0%, #4f6576 60%, #445868 100%);
+  box-shadow: 0 2px 0 rgba(59,47,39,.18);
+}
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .45; }
+.link { font: 600 21px/1.2 var(--hand); color: var(--ink-soft); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.done p:not(.date) { margin: 0; font: 600 25px/1.2 var(--hand); }
+.done .today-note { margin-top: 6px; font: italic 500 20px/1.3 var(--serif); color: var(--ink-soft); }
+.foot { margin-top: auto; padding-top: 18px; display: flex; justify-content: space-between; align-items: baseline; }
+.count { font: 500 12px/1 var(--mono); letter-spacing: 2px; text-transform: uppercase; color: var(--ink-soft); }
+
+/* ---------- the slip that comes out of the jar ---------- */
+.veil {
+  position: fixed; inset: 0; z-index: 10;
+  background: rgba(59,47,39,.28);
+  display: flex; align-items: center; justify-content: center; padding: 24px;
+  opacity: 0; transition: opacity .25s ease;
+}
+.veil.show { opacity: 1; }
+.slip {
+  position: relative; width: min(100%, 360px);
+  padding: 26px 24px 20px;
+  background: #fbf4e6;
+  border-radius: 3px;
+  clip-path: polygon(0 3%, 6% 0, 14% 2%, 24% 0, 37% 2%, 50% 0, 61% 2%, 73% 0, 85% 2%, 94% 0, 100% 2%, 99% 50%, 100% 97%, 92% 100%, 80% 98%, 66% 100%, 52% 98%, 38% 100%, 25% 98%, 12% 100%, 3% 98%, 1% 50%);
+  transform: rotate(-1.5deg) scale(.6) translateY(80px);
+  transition: transform .45s cubic-bezier(.2,1.3,.4,1);
+  box-shadow: 0 10px 30px rgba(59,47,39,.25);
+}
+.veil.show .slip { transform: rotate(-1.5deg) scale(1) translateY(0); }
+.slip .when { font: 500 12px/1 var(--mono); letter-spacing: 2.4px; text-transform: uppercase; color: var(--ink-soft); }
+.slip .text { margin: 14px 0 18px; font: 700 30px/1.15 var(--hand); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.slip .ago { font: italic 500 18px/1.2 var(--serif); color: var(--ink-soft); }
+.stamp {
+  position: absolute; right: 16px; top: 14px; width: 54px; height: 54px; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: var(--accent); border: 2.5px solid var(--accent); opacity: .82; transform: rotate(12deg);
+  font: 500 10px/1.05 var(--mono); letter-spacing: 1px; text-transform: uppercase;
+}
+.stamp b { font: 700 19px/1 var(--serif); letter-spacing: 0; }
+.slip .row { justify-content: space-between; margin-top: 4px; }
+
+/* ---------- all the notes ---------- */
+.sheet {
+  position: fixed; inset: 0; z-index: 11; background: var(--paper);
+  background-size: 360px 360px;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 30px);
+}
+.sheet-in { max-width: 480px; margin: 0 auto; }
+.sheet h2 { margin: 0; font: 700 30px/1.1 var(--serif); }
+.sheet .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.sheet ul { list-style: none; margin: 0; padding: 0; }
+.sheet li { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px dashed rgba(110,90,74,.3); }
+.dot { flex: none; width: 18px; height: 18px; border-radius: 50%; margin-top: 4px; opacity: .8; }
+.sheet .t { font: 600 23px/1.2 var(--hand); overflow-wrap: anywhere; }
+.sheet .d { font: 500 11px/1 var(--mono); letter-spacing: 2px; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 4px; }
+.sheet .rm { margin-left: auto; flex: none; align-self: center; font: 600 18px/1 var(--hand); color: var(--ink-soft); padding: 6px; }
+.sheet .rm.sure { color: var(--accent); }
+.sheet .empty { font: 600 24px/1.2 var(--hand); color: var(--ink-soft); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Gratitude Jar</h1>
+    <p class="sub">One good thing a day, one marble in the jar.</p>
+  </header>
+
+  <div class="stage">
+    <canvas id="jar" aria-label="Your gratitude jar. Tap to shake out an old note." role="button"></canvas>
+  </div>
+  <div class="hint" id="hint"></div>
+
+  <section class="card" id="write">
+    <p class="date" id="today"></p>
+    <label class="q" for="note">What was good today?</label>
+    <textarea id="note" maxlength="200" placeholder="A warm coffee, a call with Mom, the sun at 4pm…"></textarea>
+    <div class="row">
+      <button class="btn" id="drop" disabled>Drop it in</button>
+      <button class="link" id="cancelEdit" hidden>Never mind</button>
+    </div>
+  </section>
+
+  <section class="card done" id="done" hidden>
+    <p class="date" id="today2"></p>
+    <p>Today's marble is in the jar.</p>
+    <div class="today-note" id="todayNote"></div>
+    <div class="row"><button class="link" id="edit">Change today's note</button></div>
+  </section>
+
+  <div class="foot">
+    <span class="count" id="count"></span>
+    <button class="link" id="all">Read them all</button>
+  </div>
+</main>
+
+<div class="veil" id="veil" hidden>
+  <div class="slip" role="dialog" aria-label="A note from your jar">
+    <div class="stamp" id="stamp"></div>
+    <div class="when" id="slipWhen"></div>
+    <div class="text" id="slipText"></div>
+    <div class="row">
+      <span class="ago" id="slipAgo"></span>
+      <button class="btn" id="back">Back in the jar</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-in">
+    <div class="top"><h2>Every good thing</h2><button class="link" id="closeSheet">Close</button></div>
+    <ul id="list"></ul>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'gratitude-jar-v1';
+  var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  // One paint per month, so the jar turns into a little calendar of colour.
+  var PAINTS = ['#5f7f9e','#8a6f9e','#7fa36a','#d58aa0','#e0a846','#4f8f8a',
+                '#d9632e','#c9a03e','#b5553f','#9a6b3f','#6d8a4e','#3f6a8a'];
+
+  // ---------- storage ----------
+  function load() {
+    try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; }
+    catch (e) { return []; }
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(notes)); } catch (e) {} }
+  var notes = load();
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function dayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parseDay(k) { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function todayNote() { var k = dayKey(); for (var i = 0; i < notes.length; i++) if (notes[i].d === k) return notes[i]; return null; }
+  function paintFor(n) { return PAINTS[parseDay(n.d).getMonth()]; }
+
+  // ---------- tiny seeded randomness ----------
+  function rng(seed) {
+    var a = seed >>> 0;
+    return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+
+  // ---------- paper ----------
+  (function makePaper() {
+    var c = document.createElement('canvas'), s = 360; c.width = c.height = s;
+    var g = c.getContext('2d'), r = rng(7);
+    g.fillStyle = '#f3e9d6'; g.fillRect(0, 0, s, s);
+    var img = g.getImageData(0, 0, s, s), d = img.data;
+    for (var i = 0; i < d.length; i += 4) { var n = (r() - .5) * 9; d[i] += n; d[i + 1] += n; d[i + 2] += n * .8; }
+    g.putImageData(img, 0, 0);
+    g.lineCap = 'round';
+    for (var f = 0; f < 420; f++) {
+      var x = r() * s, y = r() * s, a = r() * 6.28, l = 3 + r() * 10;
+      g.strokeStyle = r() < .5 ? 'rgba(160,130,95,.10)' : 'rgba(255,255,250,.35)';
+      g.lineWidth = .6;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a + 1) * l * .5, y + Math.sin(a + 1) * l * .5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+    }
+    var url = 'url(' + c.toDataURL() + ')';
+    document.body.style.backgroundImage = url;
+    document.getElementById('sheet').style.backgroundImage = url;
+  })();
+
+  // ---------- canvas + jar geometry ----------
+  var cv = document.getElementById('jar'), ctx = cv.getContext('2d');
+  var W = 0, H = 0, DPR = 1, J = null, jarSprite = null, frontSprite = null;
+
+  function geometry() {
+    var jw = Math.min(W * 0.64, 270);
+    var bottom = H - 16;
+    var top = Math.max(56, bottom - jw * 1.42);
+    var neckW = jw * 0.74;
+    var shoulder = top + 30;
+    var wall = 7;
+    return {
+      cx: W / 2, jw: jw, top: top, bottom: bottom, neckW: neckW, shoulder: shoulder,
+      L: W / 2 - jw / 2 + wall, R: W / 2 + jw / 2 - wall, T: shoulder + 26, B: bottom - wall, k: 36
+    };
+  }
+
+  // a wobbly, see-through brush line along points
+  function brush(g, pts, w, color, alpha, seed) {
+    var r = rng(seed);
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = color;
+    var widths = [w, w * .72, w * .4];
+    for (var p = 0; p < 3; p++) {
+      g.globalAlpha = alpha; g.lineWidth = widths[p];
+      g.beginPath();
+      for (var i = 0; i < pts.length; i++) {
+        var x = pts[i][0] + (r() - .5) * w * .35, y = pts[i][1] + (r() - .5) * w * .35;
+        if (i) g.lineTo(x, y); else g.moveTo(x, y);
+      }
+      g.stroke();
+    }
+    // bristle tracks that break up: the "flying white"
+    for (var b = 0; b < 4; b++) {
+      g.globalAlpha = alpha * (0.8 + r() * .8); g.lineWidth = .8 + r() * .8;
+      g.setLineDash([6 + r() * 30, 2 + r() * 9]);
+      var off = (r() - .5) * w * .8, end = Math.floor(pts.length * (.55 + r() * .45));
+      g.beginPath();
+      for (var j = 0; j < end; j++) { var q = pts[j]; if (j) g.lineTo(q[0] + off, q[1] + off * .5); else g.moveTo(q[0] + off, q[1] + off * .5); }
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  function jarOutline(j, n) {
+    // left side, from the mouth down and round the bottom, back up the right side
+    var pts = [], hw = j.neckW / 2, bw = j.jw / 2, k = j.k + 4, cx = j.cx;
+    function push(x, y) { pts.push([x, y]); }
+    var i, t;
+    for (i = 0; i <= 6; i++) { t = i / 6; push(cx - hw - 3 + Math.sin(t * Math.PI) * -2, j.top + t * 10); }
+    for (i = 1; i <= 10; i++) { t = i / 10; var e = t * t * (3 - 2 * t); push(cx - hw - (bw - hw) * e, j.top + 10 + t * (j.shoulder + 18 - j.top - 10)); }
+    for (i = 1; i <= 14; i++) { t = i / 14; push(cx - bw, j.shoulder + 18 + t * (j.bottom - k - j.shoulder - 18)); }
+    for (i = 1; i <= 8; i++) { var a = Math.PI + (i / 8) * Math.PI / 2; push(cx - bw + k + Math.cos(a) * k, j.bottom - k - Math.sin(a) * k); }
+    for (i = 1; i <= 12; i++) { t = i / 12; push(cx - bw + k + t * (j.jw - 2 * k), j.bottom); }
+    var half = pts.length;
+    for (i = half - 13; i >= 0; i--) pts.push([2 * cx - pts[i][0], pts[i][1]]);
+    return pts;
+  }
+
+  function drawJarSprites() {
+    var j = J;
+    jarSprite = document.createElement('canvas'); frontSprite = document.createElement('canvas');
+    jarSprite.width = frontSprite.width = W * DPR; jarSprite.height = frontSprite.height = H * DPR;
+    var g = jarSprite.getContext('2d'); g.scale(DPR, DPR);
+    var pts = jarOutline(j);
+    // back glass: a pale rain-blue wash, three passes with jittered edges
+    var r = rng(11);
+    for (var p = 0; p < 3; p++) {
+      g.globalAlpha = 0.07; g.fillStyle = '#9fb4c4';
+      g.beginPath();
+      pts.forEach(function (q, i) { var x = q[0] + (r() - .5) * 4, y = q[1] + (r() - .5) * 4; if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+      g.closePath(); g.fill();
+    }
+    // a soft shadow on the paper under the jar
+    g.globalAlpha = .16; g.fillStyle = '#8a7660';
+    g.beginPath(); g.ellipse(j.cx + 8, j.bottom + 6, j.jw * .52, 7, 0, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 1;
+
+    var f = frontSprite.getContext('2d'); f.scale(DPR, DPR);
+    // outline: rain blue first, then a thin darker edge stroke along it
+    brush(f, pts, 6, '#7f98aa', .42, 21);
+    brush(f, pts, 2.2, '#4d6272', .5, 22);
+    // the mouth: an ellipse rim
+    var rim = [];
+    for (var i = 0; i <= 28; i++) { var a = Math.PI + i / 28 * Math.PI * 2; rim.push([j.cx + Math.cos(a) * (j.neckW / 2 + 3), j.top + Math.sin(a) * 6]); }
+    brush(f, rim, 4, '#7f98aa', .45, 23);
+    // twine tied round the neck, with a little bow
+    var tw = [];
+    for (i = 0; i <= 16; i++) { var t = i / 16; tw.push([j.cx - j.neckW / 2 - 4 + t * (j.neckW + 8), j.top + 17 + Math.sin(t * Math.PI) * 4]); }
+    brush(f, tw, 4, '#b07a4a', .55, 31);
+    var bx = j.cx + j.neckW * .22, by = j.top + 21;
+    brush(f, [[bx, by], [bx - 14, by - 9], [bx - 16, by + 4], [bx, by]], 3, '#b07a4a', .55, 32);
+    brush(f, [[bx, by], [bx + 13, by - 10], [bx + 16, by + 3], [bx, by]], 3, '#b07a4a', .55, 33);
+    brush(f, [[bx, by], [bx - 5, by + 20]], 2.5, '#b07a4a', .5, 34);
+    brush(f, [[bx, by], [bx + 7, by + 18]], 2.5, '#b07a4a', .5, 35);
+    // glass sheen: unpainted-paper streaks over the marbles
+    f.globalAlpha = .42; f.fillStyle = '#fbf6ea';
+    var sx = j.cx - j.jw / 2 + 16;
+    f.beginPath();
+    f.moveTo(sx, j.shoulder + 30); f.quadraticCurveTo(sx - 3, (j.shoulder + j.bottom) / 2, sx + 2, j.bottom - 50);
+    f.lineTo(sx + 11, j.bottom - 58); f.quadraticCurveTo(sx + 7, (j.shoulder + j.bottom) / 2, sx + 10, j.shoulder + 36); f.closePath(); f.fill();
+    f.globalAlpha = .3;
+    f.beginPath(); f.ellipse(sx + 22, j.shoulder + 52, 3, 16, 0, 0, Math.PI * 2); f.fill();
+    f.globalAlpha = 1;
+  }
+
+  // ---------- marbles ----------
+  var R = 20, sprites = {};
+  function radiusFor(n) {
+    var area = (J.R - J.L) * (J.B - J.T);
+    return Math.max(3.5, Math.min(23, Math.sqrt(area * 0.5 / (Math.max(n, 8) * Math.PI))));
+  }
+  function marbleSprite(color, seed) {
+    var key = color + seed + '|' + R.toFixed(2);
+    if (sprites[key]) return sprites[key];
+    var s = Math.ceil((R * 2 + 6) * DPR), c = document.createElement('canvas'); c.width = c.height = s;
+    var g = c.getContext('2d'); g.scale(DPR, DPR);
+    var m = R + 3, r = rng(seed), N = 26;
+    var wob = []; for (var i = 0; i < N; i++) wob.push(1 + (r() - .5) * .12);
+    function blob(rad, jit) {
+      g.beginPath();
+      for (var i = 0; i <= N; i++) {
+        var a = i / N * Math.PI * 2, w = wob[i % N] * rad + (r() - .5) * jit;
+        var x = m + Math.cos(a) * w, y = m + Math.sin(a) * w;
+        if (i) g.lineTo(x, y); else g.moveTo(x, y);
+      }
+      g.closePath();
+    }
+    g.fillStyle = color;
+    for (var p = 0; p < 3; p++) { g.globalAlpha = .34; blob(R * .98, R * .1); g.fill(); }
+    // a deeper pool on the shadow side
+    g.save(); blob(R, 0); g.clip();
+    g.globalAlpha = .32; g.beginPath(); g.ellipse(m + R * .35, m + R * .4, R * .75, R * .6, -.6, 0, Math.PI * 2); g.fill();
+    g.restore();
+    // pooled edge, darker where the wash dried
+    g.globalAlpha = .5; g.strokeStyle = color; g.lineWidth = Math.max(.8, R * .09);
+    g.beginPath(); g.arc(m, m, R * .93, -0.3 + r() * .4, Math.PI * (1.1 + r() * .3)); g.stroke();
+    // the paper left unpainted: the shine
+    g.globalAlpha = .85; g.fillStyle = '#fbf6ea';
+    g.beginPath(); g.ellipse(m - R * .38, m - R * .4, R * .24, R * .15, -.7, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = .5; g.beginPath(); g.arc(m - R * .1, m - R * .62, R * .07, 0, Math.PI * 2); g.fill();
+    sprites[key] = c;
+    return c;
+  }
+
+  var balls = []; // {note, x, y, px, py, seed}
+  function buildBalls(settle) {
+    R = radiusFor(notes.length); sprites = {};
+    var cols = Math.max(1, Math.floor((J.R - J.L) / (R * 2))), r = rng(99);
+    balls = notes.map(function (n, i) {
+      var row = Math.floor(i / cols), col = i % cols;
+      var x = J.L + R + col * 2 * R + (row % 2 ? R * .9 : 0) + (r() - .5) * 2;
+      var y = J.B - R - row * R * 1.75;
+      return { note: n, x: x, y: y, px: x, py: y, seed: n.s || (i + 1) * 7919 };
+    });
+    for (var k = 0; k < (settle || 0); k++) step();
+  }
+
+  // ---------- physics (verlet) ----------
+  var G = 0.42, awake = 0;
+  function constrain(b) {
+    var j = J, k = j.k;
+    if (b.y > j.B - k && b.x < j.L + k) { corner(b, j.L + k, j.B - k, k); }
+    else if (b.y > j.B - k && b.x > j.R - k) { corner(b, j.R - k, j.B - k, k); }
+    if (b.x < j.L + R) b.x = j.L + R;
+    if (b.x > j.R - R) b.x = j.R - R;
+    if (b.y > j.B - R) { b.y = j.B - R; b.px = b.x + (b.px - b.x) * .5; }
+  }
+  function corner(b, cx, cy, k) {
+    var dx = b.x - cx, dy = b.y - cy, d = Math.sqrt(dx * dx + dy * dy), lim = k - R;
+    if (d > lim && d > 0) { b.x = cx + dx / d * lim; b.y = cy + dy / d * lim; }
+  }
+  function step() {
+    var i, b, live = balls.filter(function (b) { return !b.out; }), n = live.length, moved = 0;
+    for (i = 0; i < n; i++) {
+      b = live[i];
+      var vx = (b.x - b.px) * .985, vy = (b.y - b.py) * .985;
+      b.px = b.x; b.py = b.y; b.x += vx; b.y += vy + G;
+    }
+    var cell = R * 2, D = R * 2, D2 = D * D;
+    for (var it = 0; it < 6; it++) {
+      var grid = {};
+      for (i = 0; i < n; i++) {
+        b = live[i]; var key = Math.floor(b.x / cell) + ',' + Math.floor(b.y / cell);
+        (grid[key] || (grid[key] = [])).push(b);
+      }
+      for (i = 0; i < n; i++) {
+        b = live[i];
+        var gx = Math.floor(b.x / cell), gy = Math.floor(b.y / cell);
+        for (var ox = -1; ox <= 1; ox++) for (var oy = -1; oy <= 1; oy++) {
+          var list = grid[(gx + ox) + ',' + (gy + oy)]; if (!list) continue;
+          for (var q = 0; q < list.length; q++) {
+            var o = list[q]; if (o === b || o._i < b._i) continue;
+            var dx = o.x - b.x, dy = o.y - b.y, d2 = dx * dx + dy * dy;
+            if (d2 < D2 && d2 > 1e-6) {
+              var d = Math.sqrt(d2), push = (D - d) / 2 / d;
+              b.x -= dx * push; b.y -= dy * push; o.x += dx * push; o.y += dy * push;
+            }
+          }
+        }
+      }
+      for (i = 0; i < n; i++) constrain(live[i]);
+    }
+    for (i = 0; i < n; i++) { b = live[i]; moved = Math.max(moved, Math.abs(b.x - b.px) + Math.abs(b.y - b.py)); }
+    return moved;
+  }
+  function indexBalls() { balls.forEach(function (b, i) { b._i = i; }); }
+
+  // ---------- animation loop ----------
+  var running = false, shakeT = -1, lifted = null, calm = 0;
+  function wake() { calm = 0; if (!running) { running = true; requestAnimationFrame(frame); } }
+  function frame(now) {
+    var moved = step();
+    if (shakeT >= 0) {
+      shakeT += 1 / 60;
+      if (shakeT < .75 && Math.round(shakeT * 60) % 9 === 0) kick(4.5);
+      if (shakeT > 0.95) { shakeT = -1; pullOne(); }
+    }
+    if (lifted) {
+      lifted.t += 1 / 60;
+      if (lifted.t > 1.4 && !lifted.shown) { lifted.shown = true; openSlip(lifted.ball.note); }
+    }
+    draw(now || 0);
+    calm = moved < .04 ? calm + 1 : 0;
+    if (calm > 45 && shakeT < 0 && !(lifted && !lifted.shown) && !dropping()) { running = false; return; }
+    requestAnimationFrame(frame);
+  }
+  function dropping() { return balls.some(function (b) { return b.y < J.T; }); }
+  function kick(f) {
+    balls.forEach(function (b) { if (b.out) return; b.px = b.x + (Math.random() - .5) * f * 2; b.py = b.y + Math.random() * f * 1.6; });
+  }
+
+  function draw(now) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    var ang = 0;
+    if (shakeT >= 0 && shakeT < .8) ang = Math.sin(shakeT * 34) * .09 * (1 - shakeT / .8);
+    ctx.save();
+    ctx.translate(J.cx, J.bottom); ctx.rotate(ang); ctx.translate(-J.cx, -J.bottom);
+    ctx.drawImage(jarSprite, 0, 0, W, H);
+    var s = R * 2 + 6;
+    for (var i = 0; i < balls.length; i++) {
+      var b = balls[i]; if (b.out) continue;
+      ctx.drawImage(marbleSprite(paintFor(b.note), b.seed), b.x - R - 3, b.y - R - 3, s, s);
+    }
+    ctx.drawImage(frontSprite, 0, 0, W, H);
+    ctx.restore();
+    // the marble that floats up out of the jar
+    if (lifted) {
+      var L = lifted, t = Math.min(1, L.t / 1.2), e = 1 - Math.pow(1 - t, 3);
+      var x = L.x0 + (J.cx - L.x0) * e, y = L.y0 + (J.top - 34 - L.y0) * e - Math.sin(t * Math.PI) * 20;
+      var sc = 1 + e * (Math.max(1, 22 / R) - 1);
+      ctx.save(); ctx.globalAlpha = L.shown ? .35 : 1;
+      ctx.translate(x, y); ctx.scale(sc, sc);
+      ctx.drawImage(marbleSprite(paintFor(L.ball.note), L.ball.seed), -R - 3, -R - 3, s, s);
+      ctx.restore();
+    }
+    // a handwritten note beside the jar (?bare hides it, used to make the icon)
+    if (/[?&]bare/.test(location.search)) return;
+    var n = notes.length;
+    ctx.save();
+    ctx.font = '600 21px Caveat, cursive'; ctx.fillStyle = '#6e5a4a'; ctx.strokeStyle = 'rgba(110,90,74,.55)'; ctx.lineWidth = 1.2;
+    if (n === 0) {
+      ctx.textAlign = 'center';
+      ctx.fillText('empty, for now', J.cx, (J.T + J.B) / 2 + 6);
+    } else {
+      var label = n === 1 ? '1 good thing' : n + ' good things';
+      var lx = J.cx + J.neckW / 2 - 4, ly = J.top - 16, tw = ctx.measureText(label).width;
+      if (lx + tw > W - 8) lx = W - 8 - tw;
+      ctx.textAlign = 'left'; ctx.fillText(label, lx, ly);
+      // pen leader line down to the pile
+      var top = J.B; for (var k = 0; k < balls.length; k++) if (!balls[k].out) top = Math.min(top, balls[k].y);
+      var tx = J.cx + J.jw * .3, ty = Math.max(J.T, top - R * .2);
+      ctx.beginPath(); ctx.moveTo(lx + 14, ly + 6); ctx.quadraticCurveTo(lx + 22, (ly + ty) / 2, tx, ty); ctx.stroke();
+      ctx.beginPath(); ctx.arc(tx, ty, 1.8, 0, Math.PI * 2); ctx.fillStyle = 'rgba(110,90,74,.7)'; ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function resize() {
+    var rect = cv.getBoundingClientRect();
+    DPR = Math.min(3, window.devicePixelRatio || 1);
+    var nw = Math.round(rect.width), nh = Math.round(rect.height);
+    if (nw === W && nh === H && J) return;
+    var old = J;
+    W = nw; H = nh; cv.width = W * DPR; cv.height = H * DPR;
+    J = geometry(); drawJarSprites();
+    if (!old) { buildBalls(160); indexBalls(); }
+    else {
+      // keep the pile, just squeeze it into the new jar
+      var sx = (J.R - J.L) / (old.R - old.L), sy = (J.B - J.T) / (old.B - old.T);
+      R = radiusFor(notes.length); sprites = {};
+      balls.forEach(function (b) { b.x = J.L + (b.x - old.L) * sx; b.y = J.B - (old.B - b.y) * sy; b.px = b.x; b.py = b.y; });
+    }
+    draw(0); wake();
+  }
+
+  // ---------- shaking out a note ----------
+  var hint = document.getElementById('hint');
+  function setHint() {
+    var n = notes.length;
+    hint.textContent = n === 0 ? 'write your first good thing below' : n === 1 ? 'tap the jar to read it back' : 'tap the jar to shake one out';
+  }
+  cv.addEventListener('click', function () {
+    if (shakeT >= 0 || lifted) return;
+    if (!notes.length) { shakeT = 0.55; hint.textContent = 'nothing in here yet!'; wake(); setTimeout(setHint, 1800); return; }
+    shakeT = 0; wake();
+    if (navigator.vibrate) navigator.vibrate([20, 40, 20, 40, 20]);
+  });
+  var lastPicked = null;
+  function pullOne() {
+    var live = balls.filter(function (b) { return !b.out; });
+    if (!live.length) return;
+    var tk = dayKey();
+    var pool = live.filter(function (b) { return b.note.d !== tk && b.note !== lastPicked; });
+    if (!pool.length) pool = live.filter(function (b) { return b.note !== lastPicked; });
+    if (!pool.length) pool = live;
+    // favour marbles near the top, like a real shake would
+    pool.sort(function (a, b) { return a.y - b.y; });
+    var pick = pool[Math.floor(Math.pow(Math.random(), 1.6) * pool.length)];
+    lastPicked = pick.note;
+    pick.out = true;
+    lifted = { ball: pick, x0: pick.x, y0: pick.y, t: 0, shown: false };
+    wake();
+  }
+
+  var veil = document.getElementById('veil');
+  function openSlip(n) {
+    var d = parseDay(n.d), now = parseDay(dayKey());
+    var days = Math.round((now - d) / 864e5);
+    document.getElementById('slipWhen').textContent = DAYS[d.getDay()] + ' · ' + MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+    document.getElementById('slipText').textContent = n.t;
+    document.getElementById('slipAgo').textContent = days === 0 ? 'from today' : days === 1 ? 'from yesterday' : days < 60 ? days + ' days ago' : Math.round(days / 30.4) + ' months ago';
+    document.getElementById('stamp').innerHTML = '<span>' + MONTHS[d.getMonth()] + '</span><b>' + d.getDate() + '</b>';
+    veil.hidden = false; requestAnimationFrame(function () { requestAnimationFrame(function () { veil.classList.add('show'); }); });
+  }
+  function closeSlip() {
+    veil.classList.remove('show');
+    setTimeout(function () { veil.hidden = true; }, 260);
+    if (lifted) {
+      var b = lifted.ball; lifted = null;
+      b.out = false; b.x = J.cx + (Math.random() - .5) * 20; b.y = J.top - R - 4; b.px = b.x; b.py = b.y - 1;
+      wake();
+    }
+  }
+  document.getElementById('back').addEventListener('click', closeSlip);
+  veil.addEventListener('click', function (e) { if (e.target === veil) closeSlip(); });
+
+  // ---------- writing today's note ----------
+  var ta = document.getElementById('note'), dropBtn = document.getElementById('drop');
+  var editing = false;
+  function prettyToday() { var d = new Date(); return DAYS[d.getDay()] + ', ' + MONTHS[d.getMonth()] + ' ' + d.getDate(); }
+  function render() {
+    var t = todayNote();
+    document.getElementById('today').textContent = document.getElementById('today2').textContent = prettyToday();
+    document.getElementById('write').hidden = !!t && !editing;
+    document.getElementById('done').hidden = !t || editing;
+    document.getElementById('cancelEdit').hidden = !editing;
+    dropBtn.textContent = editing ? 'Save' : 'Drop it in';
+    if (t) document.getElementById('todayNote').textContent = '“' + t.t + '”';
+    var n = notes.length;
+    document.getElementById('count').textContent = n === 1 ? '1 marble' : n + ' marbles';
+    document.getElementById('all').hidden = n === 0;
+    dropBtn.disabled = !ta.value.trim();
+    setHint();
+  }
+  ta.addEventListener('input', function () { dropBtn.disabled = !ta.value.trim(); });
+  dropBtn.addEventListener('click', function () {
+    var text = ta.value.trim().replace(/\s+\n/g, '\n'); if (!text) return;
+    var t = todayNote();
+    if (t) { t.t = text; save(); editing = false; ta.value = ''; ta.blur(); render(); draw(0); return; }
+    var n = { d: dayKey(), t: text, s: Math.floor(Math.random() * 1e9) + 1 };
+    notes.push(n); save();
+    ta.value = ''; ta.blur();
+    var newR = radiusFor(notes.length);
+    if (Math.abs(newR - R) > .3) {
+      // the jar is filling up: marbles shrink a touch to make room
+      var k = newR / R; R = newR; sprites = {};
+      balls.forEach(function (b) { b.y = J.B - (J.B - b.y) * k; b.py = b.y; b.px = b.x; });
+    }
+    var b = { note: n, x: J.cx + (Math.random() - .5) * 16, y: J.top - R - 6, seed: n.s };
+    b.px = b.x; b.py = b.y - 2;
+    balls.push(b); indexBalls();
+    render(); wake();
+    if (navigator.vibrate) setTimeout(function () { navigator.vibrate(15); }, 450);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  document.getElementById('edit').addEventListener('click', function () {
+    editing = true; ta.value = todayNote().t; render(); ta.focus();
+  });
+  document.getElementById('cancelEdit').addEventListener('click', function () { editing = false; ta.value = ''; render(); });
+
+  // ---------- the list ----------
+  var sheet = document.getElementById('sheet'), list = document.getElementById('list');
+  function fillList() {
+    list.innerHTML = '';
+    if (!notes.length) { list.innerHTML = '<li class="empty">Nothing here yet.</li>'; return; }
+    notes.slice().reverse().forEach(function (n) {
+      var d = parseDay(n.d), li = document.createElement('li');
+      li.innerHTML = '<span class="dot"></span><div><div class="d"></div><div class="t"></div></div><button class="rm">remove</button>';
+      li.querySelector('.dot').style.background = paintFor(n);
+      li.querySelector('.d').textContent = MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+      li.querySelector('.t').textContent = n.t;
+      var rm = li.querySelector('.rm');
+      rm.addEventListener('click', function () {
+        if (!rm.classList.contains('sure')) { rm.classList.add('sure'); rm.textContent = 'tap to remove'; setTimeout(function () { rm.classList.remove('sure'); rm.textContent = 'remove'; }, 3000); return; }
+        notes.splice(notes.indexOf(n), 1); save();
+        balls = balls.filter(function (b) { return b.note !== n; }); indexBalls();
+        R = radiusFor(notes.length); sprites = {};
+        fillList(); render(); wake();
+      });
+      list.appendChild(li);
+    });
+  }
+  document.getElementById('all').addEventListener('click', function () { fillList(); sheet.hidden = false; sheet.scrollTop = 0; });
+  document.getElementById('closeSheet').addEventListener('click', function () { sheet.hidden = true; });
+
+  // ---------- go ----------
+  render();
+  resize();
+  window.addEventListener('resize', resize);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { draw(0); });
+  // a new day might start while the app is open
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { render(); draw(0); } });
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>
