@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Doodle Dice</title>
+<meta name="description" content="Roll two dice for a silly drawing prompt, then doodle it with your finger in 90 seconds.">
+<meta name="theme-color" content="#f4efe3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Doodle Dice">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Style: Lemo-Opuscar "Crayon Picture Book". Wax crayon on toothy warm paper,
+     a box of about a dozen crayons, indigo outlines (never black), colour that
+     spills past the line, and lines that gently boil. Here the page being drawn
+     is yours: roll the dice, then colour your own picture-book page. */
+  --paper: #f4efe3;
+  --paper-2: #ebe3d1;
+  --line: #2f3a78;        /* indigo outline crayon */
+  --line-soft: rgba(47,58,120,.62);
+  --coral: #f2765a;
+  --lemon: #f6cf45;
+  --sky: #6fb3e0;
+  --leaf: #7cb35a;
+  --hand: "Patrick Hand", "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif;
+  --title: "Gaegu", "Patrick Hand", "Chalkboard SE", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--paper); }
+body {
+  color: var(--line);
+  font: 20px/1.3 var(--hand);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none; user-select: none;
+  overscroll-behavior: none;
+}
+/* paper tooth, anchored to the page */
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .5; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .5  0 0 0 0 .42  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+body::after { /* warm vignette */
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(ellipse at 50% 40%, transparent 55%, rgba(170,130,80,.16));
+}
+[hidden] { display: none !important; }
+.screen { position: relative; z-index: 1; min-height: 100%; }
+
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+
+/* hand-drawn button: wobbly outline + zig-zag hatching */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 56px; padding: 8px 22px;
+  font-size: 24px; color: var(--line);
+  border: 3px solid var(--line);
+  border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px;
+  background:
+    repeating-linear-gradient(-58deg, rgba(255,255,255,0) 0 3px, rgba(255,255,255,.35) 3px 5px),
+    var(--coral);
+  box-shadow: 2px 3px 0 rgba(47,58,120,.25);
+  transition: transform .08s;
+}
+.btn:active { transform: translate(1px, 2px) rotate(-.5deg); box-shadow: 0 1px 0 rgba(47,58,120,.25); }
+.btn.lemon { background: repeating-linear-gradient(-58deg, rgba(255,255,255,0) 0 3px, rgba(255,255,255,.35) 3px 5px), var(--lemon); }
+.btn.sky { background: repeating-linear-gradient(-58deg, rgba(255,255,255,0) 0 3px, rgba(255,255,255,.35) 3px 5px), var(--sky); }
+.btn.plain { background: rgba(255,255,255,.35); }
+.btn.small { min-height: 44px; padding: 4px 14px; font-size: 20px; }
+
+/* ---------- home ---------- */
+#home { display: flex; flex-direction: column; align-items: center; padding: max(18px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom)); }
+.title-svg { width: 300px; height: 92px; display: block; margin-top: 4px; }
+.sub { margin: -2px 0 8px; font-size: 19px; color: var(--line-soft); text-align: center; }
+
+.dice { display: flex; gap: 16px; justify-content: center; margin: 34px 0 6px; }
+.die { position: relative; width: 158px; height: 158px; }
+.die svg { position: absolute; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px); overflow: visible; }
+.die .face {
+  position: absolute; inset: 22px 14px; display: flex; align-items: center; justify-content: center; text-align: center;
+  font-size: 25px; line-height: 1.05; color: var(--line);
+}
+.die .tag { position: absolute; left: 0; right: 0; top: -26px; text-align: center; font-size: 16px; color: var(--line-soft); }
+.die.rolling { animation: tumble .7s steps(8) both; }
+.die:nth-child(2).rolling { animation-delay: .08s; }
+@keyframes tumble {
+  0% { transform: translateY(0) rotate(0); }
+  15% { transform: translateY(-46px) rotate(-70deg); }
+  30% { transform: translateY(-62px) rotate(-160deg); }
+  45% { transform: translateY(-40px) rotate(-250deg); }
+  60% { transform: translateY(-10px) rotate(-320deg); }
+  75% { transform: translateY(-14px) rotate(-352deg); }
+  90% { transform: translateY(0) rotate(-362deg); }
+  100% { transform: translateY(0) rotate(-360deg); }
+}
+.prompt-line {
+  margin: 18px 4px 4px; min-height: 64px; max-width: 360px;
+  font-family: var(--title); font-weight: 700; font-size: 32px; line-height: 1.05; text-align: center;
+}
+.hint { font-size: 17px; color: var(--line-soft); text-align: center; margin: 2px 0 16px; }
+.home-actions { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; max-width: 340px; }
+.home-actions .btn { width: 100%; }
+.book-link { margin-top: 18px; display: inline-flex; align-items: center; gap: 10px; font-size: 21px; padding: 8px 6px; }
+.book-link svg { width: 40px; height: 40px; }
+
+/* ---------- draw ---------- */
+#draw { display: flex; flex-direction: column; height: 100vh; height: 100dvh; padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)); }
+.draw-top { display: flex; align-items: center; gap: 10px; }
+.draw-prompt { flex: 1; font-family: var(--title); font-weight: 700; font-size: 25px; line-height: 1.02; }
+.clock { font-size: 26px; min-width: 62px; text-align: right; font-variant-numeric: tabular-nums; }
+.timebar { position: relative; height: 16px; margin: 8px 2px 10px; }
+.timebar .track { position: absolute; inset: 5px 0; border-bottom: 2px dashed rgba(47,58,120,.25); }
+.timebar .fill {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 100%;
+  border-radius: 10px 4px 12px 3px / 6px 10px 4px 9px;
+  background: repeating-linear-gradient(-62deg, rgba(255,255,255,0) 0 2px, rgba(255,255,255,.4) 2px 4px), var(--leaf);
+  transform-origin: left center;
+}
+.timebar.hurry .fill { background: repeating-linear-gradient(-62deg, rgba(255,255,255,0) 0 2px, rgba(255,255,255,.4) 2px 4px), var(--coral); }
+.pad {
+  position: relative; flex: 1; min-height: 200px;
+  border: 3px solid var(--line);
+  border-radius: 14px 6px 16px 5px / 6px 14px 5px 16px;
+  background: #fbf8f0;
+  box-shadow: 2px 3px 0 rgba(47,58,120,.2);
+  overflow: hidden;
+}
+.pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.pad .tooth {
+  position: absolute; inset: 0; pointer-events: none; opacity: .55; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .5  0 0 0 0 .42  0 0 0 .45 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.stamp {
+  position: absolute; left: 50%; top: 56px; transform: translate(-50%,-50%) rotate(-8deg);
+  font-family: var(--title); font-weight: 700; font-size: 46px; color: var(--coral);
+  border: 4px solid var(--coral); padding: 2px 18px;
+  border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px;
+  background: rgba(251,248,240,.82); pointer-events: none; white-space: nowrap;
+  animation: thump .35s steps(4) both, fadeaway .5s 1.8s steps(5) forwards;
+}
+@keyframes fadeaway { to { opacity: 0; } }
+@keyframes thump { 0% { transform: translate(-50%,-50%) rotate(-8deg) scale(1.8); opacity: 0; } 100% { transform: translate(-50%,-50%) rotate(-8deg) scale(1); opacity: 1; } }
+
+.crayons { display: flex; justify-content: space-between; align-items: flex-end; height: 60px; margin: 6px 0 8px; padding: 0 2px; overflow: hidden; border-bottom: 3px solid var(--line); border-radius: 0 0 4px 6px; }
+.crayon { width: 30px; height: 60px; display: flex; align-items: flex-end; justify-content: center; transition: transform .12s; transform: translateY(14px); }
+.crayon svg { width: 22px; height: 60px; overflow: visible; }
+.crayon.on { transform: translateY(0); }
+.tools { display: flex; gap: 8px; align-items: center; }
+.tools .btn { flex: 1; padding: 4px 8px; }
+.tools .btn.done { flex: 1.5; }
+.after { display: flex; gap: 10px; }
+.after .btn { flex: 1; }
+
+/* ---------- book ---------- */
+#book { padding: max(14px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+.book-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.book-top h2 { margin: 0; font-family: var(--title); font-size: 34px; line-height: 1; }
+.count { font-size: 18px; color: var(--line-soft); margin: 0 0 14px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 14px; }
+.page { position: relative; display: block; width: 100%; padding: 6px; background: #fbf8f0; border: 2.5px solid var(--line); box-shadow: 2px 3px 0 rgba(47,58,120,.2); }
+.page:nth-child(4n+1) { transform: rotate(-1.6deg); border-radius: 6px 3px 8px 2px; }
+.page:nth-child(4n+2) { transform: rotate(1.2deg); border-radius: 3px 8px 2px 6px; }
+.page:nth-child(4n+3) { transform: rotate(.8deg); border-radius: 8px 2px 6px 3px; }
+.page:nth-child(4n) { transform: rotate(-1deg); border-radius: 2px 6px 3px 8px; }
+.page img { display: block; width: 100%; aspect-ratio: 4/5; object-fit: cover; }
+.page .tape { position: absolute; top: -9px; left: 50%; width: 52px; height: 18px; transform: translateX(-50%) rotate(-4deg); background: rgba(246,207,69,.55); }
+.empty { text-align: center; margin: 50px 20px; font-size: 21px; color: var(--line-soft); }
+.empty svg { width: 120px; height: 120px; display: block; margin: 0 auto 10px; }
+
+.viewer { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom)); background: rgba(244,239,227,.97); }
+.viewer img { max-width: 100%; max-height: 72vh; border: 3px solid var(--line); box-shadow: 3px 4px 0 rgba(47,58,120,.22); background: #fbf8f0; }
+.viewer .when { margin: 12px 0 14px; font-size: 18px; color: var(--line-soft); }
+.viewer .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.toast { position: fixed; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20; padding: 8px 18px; background: var(--lemon); border: 2.5px solid var(--line); border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px; font-size: 19px; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<!-- shared crayon filter: wobble + wax speckle; seeds boil at 12 fps -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="crayon" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence id="boilA" type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="wob"/>
+      <feDisplacementMap in="SourceGraphic" in2="wob" scale="4" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  4.2 0 0 0 -1.25" result="g"/>
+      <feComposite in="d" in2="g" operator="in"/>
+    </filter>
+    <filter id="wob" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence id="boilB" type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="wob"/>
+      <feDisplacementMap in="SourceGraphic" in2="wob" scale="4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="hatchL" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-58)">
+      <rect width="7" height="7" fill="#f6cf45" opacity=".55"/><rect width="4" height="7" fill="#f6cf45"/>
+    </pattern>
+    <pattern id="hatchS" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-58)">
+      <rect width="7" height="7" fill="#6fb3e0" opacity=".5"/><rect width="4" height="7" fill="#6fb3e0"/>
+    </pattern>
+  </defs>
+</svg>
+
+<!-- ============ HOME ============ -->
+<section id="home" class="screen">
+  <svg class="title-svg" viewBox="0 0 300 92" aria-label="Doodle Dice">
+    <g filter="url(#crayon)">
+      <path d="M18 76 C 80 70, 210 84, 284 72" stroke="#f2765a" stroke-width="9" fill="none" stroke-linecap="round" opacity=".8"/>
+      <text x="150" y="62" text-anchor="middle" font-family="Gaegu, Patrick Hand, sans-serif" font-weight="700" font-size="60" fill="#2f3a78">Doodle Dice</text>
+    </g>
+  </svg>
+  <p class="sub">Roll a silly idea. Draw it in 90 seconds.</p>
+
+  <div class="dice" id="dice">
+    <button class="die" id="die0" aria-label="Re-roll the who die">
+      <span class="tag">who</span>
+      <svg viewBox="0 0 174 174" aria-hidden="true">
+        <g filter="url(#crayon)">
+          <rect x="12" y="12" width="150" height="150" rx="26" fill="url(#hatchL)"/>
+          <rect x="12" y="12" width="150" height="150" rx="26" fill="none" stroke="#2f3a78" stroke-width="5"/>
+          <circle cx="34" cy="34" r="5" fill="#2f3a78"/><circle cx="140" cy="140" r="5" fill="#2f3a78"/>
+        </g>
+      </svg>
+      <span class="face" id="face0">a cat</span>
+    </button>
+    <button class="die" id="die1" aria-label="Re-roll the doing what die">
+      <span class="tag">doing what</span>
+      <svg viewBox="0 0 174 174" aria-hidden="true">
+        <g filter="url(#crayon)">
+          <rect x="12" y="12" width="150" height="150" rx="26" fill="url(#hatchS)"/>
+          <rect x="12" y="12" width="150" height="150" rx="26" fill="none" stroke="#2f3a78" stroke-width="5"/>
+          <circle cx="34" cy="34" r="5" fill="#2f3a78"/><circle cx="140" cy="34" r="5" fill="#2f3a78"/>
+          <circle cx="34" cy="140" r="5" fill="#2f3a78"/><circle cx="140" cy="140" r="5" fill="#2f3a78"/>
+        </g>
+      </svg>
+      <span class="face" id="face1">on a skateboard</span>
+    </button>
+  </div>
+
+  <div class="prompt-line" id="promptLine">a cat on a skateboard</div>
+  <p class="hint">Tap one die to re-roll just that one.</p>
+
+  <div class="home-actions">
+    <button class="btn lemon" id="rollBtn">Roll the dice</button>
+    <button class="btn" id="goDraw">Draw it! 90 seconds</button>
+  </div>
+
+  <button class="book-link" id="openBook">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><g filter="url(#wob)" fill="none" stroke="#2f3a78" stroke-width="3" stroke-linejoin="round"><path d="M6 12 Q 15 8 24 13 Q 33 8 42 12 V 39 Q 33 35 24 40 Q 15 35 6 39 Z" fill="#6fb3e0" fill-opacity=".45"/><path d="M24 13 V 40"/></g></svg>
+    <span id="bookCount">My doodle book</span>
+  </button>
+</section>
+
+<!-- ============ DRAW ============ -->
+<section id="draw" class="screen" hidden>
+  <div class="draw-top">
+    <div class="draw-prompt" id="drawPrompt">a cat on a skateboard</div>
+    <div class="clock" id="clock">1:30</div>
+  </div>
+  <div class="timebar" id="timebar"><div class="track"></div><div class="fill" id="timefill"></div></div>
+  <div class="pad" id="pad">
+    <canvas id="ink"></canvas>
+    <canvas id="live"></canvas>
+    <div class="tooth"></div>
+  </div>
+  <div class="crayons" id="crayons"></div>
+  <div class="tools" id="tools">
+    <button class="btn plain small" id="undoBtn">Undo</button>
+    <button class="btn plain small" id="sizeBtn">Fat</button>
+    <button class="btn small done" id="doneBtn">I'm done</button>
+  </div>
+  <div class="after" id="after" hidden>
+    <button class="btn plain small" id="tossBtn">Toss it</button>
+    <button class="btn lemon small" id="keepBtn">Keep it in my book</button>
+  </div>
+</section>
+
+<!-- ============ BOOK ============ -->
+<section id="book" class="screen" hidden>
+  <div class="book-top">
+    <h2>My doodle book</h2>
+    <button class="btn lemon small" id="bookBack">Roll again</button>
+  </div>
+  <p class="count" id="count"></p>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden>
+    <svg viewBox="0 0 120 120" aria-hidden="true"><g filter="url(#crayon)" fill="none" stroke="#2f3a78" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 30 Q 39 22 60 32 Q 81 22 102 30 V 96 Q 81 88 60 98 Q 39 88 18 96 Z" fill="#f6cf45" fill-opacity=".5"/><path d="M60 32 V 98"/></g></svg>
+    Your book is empty.<br>Roll the dice and draw your first page.
+  </div>
+</section>
+
+<div class="viewer" id="viewer" hidden>
+  <img id="viewImg" alt="">
+  <div class="when" id="viewWhen"></div>
+  <div class="row">
+    <button class="btn plain small" id="viewClose">Back</button>
+    <button class="btn sky small" id="viewShare">Share</button>
+    <button class="btn small" id="viewDelete">Remove</button>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- the dice ----------
+  var WHO = ['a cat','a grumpy cactus','a tiny dragon','a robot','a penguin','a snail','a grandma','a pirate','a ghost','a giraffe',
+    'a slice of pizza','a frog prince','a sleepy bear','an astronaut','a dinosaur','a mermaid','a toaster','a chicken','a wizard','an octopus',
+    'a banana','a cloud','a snowman','a shy monster','a hamster','a teapot','a whale','a goldfish','a knight','a cow',
+    'an alien','a sloth','a raccoon','a cupcake','a unicorn','a lighthouse','a shark','a baby','a duck','an owl',
+    'a lobster','a mushroom','a skeleton','a bee','a fox','a pineapple','a moose','your best friend','you','a worm'];
+  var DOING = ['on a skateboard','eating spaghetti','at the beach','in a bathtub','riding a bike','flying a kite','at a birthday party','lost in the woods','on the moon','playing guitar',
+    'in the rain','doing yoga','driving a tiny car','reading a book','on a roller coaster','baking a cake','at the dentist','surfing a giant wave','wearing a crown','stuck in a tree',
+    'walking a dog','in a hot air balloon','lifting weights','juggling','taking a selfie','on a first date','floating in space','sneezing','building a sandcastle','on a unicycle',
+    'at the movies','painting a picture','hiding from a bee','in a snowstorm','as a superhero','on vacation','at the grocery store','ice skating','falling asleep','dancing',
+    'in a teacup','riding a horse','camping','playing chess','fishing','with a jetpack','eating ice cream','in a phone booth','being very brave','on a giant pancake'];
+
+  var KEY = 'doodle-dice-v1';
+  var state = load();
+  function load() {
+    try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.doodles)) return s; } catch (e) {}
+    return { doodles: [], last: null };
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
+    catch (e) { return false; }
+  }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var faces = [$('face0'), $('face1')];
+  var dieEls = [$('die0'), $('die1')];
+  var current = state.last || [pick(WHO), pick(DOING)];
+  function pick(list, not) { var v; do { v = list[Math.floor(Math.random() * list.length)]; } while (v === not && list.length > 1); return v; }
+  function promptText() { return current[0] + ' ' + current[1]; }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function showFaces() {
+    faces[0].textContent = current[0]; faces[1].textContent = current[1];
+    $('promptLine').textContent = cap(promptText()) + '!';
+  }
+  showFaces();
+
+  var rolling = false;
+  function roll(which) {
+    if (rolling) return;
+    rolling = true;
+    var lists = [WHO, DOING];
+    var idx = which == null ? [0, 1] : [which];
+    if (navigator.vibrate) navigator.vibrate(30);
+    idx.forEach(function (i) {
+      dieEls[i].classList.remove('rolling'); void dieEls[i].offsetWidth; dieEls[i].classList.add('rolling');
+    });
+    var n = 0;
+    var t = setInterval(function () {
+      idx.forEach(function (i) { faces[i].textContent = pick(lists[i]); });
+      if (++n >= 9) {
+        clearInterval(t);
+        idx.forEach(function (i) { current[i] = pick(lists[i], current[i]); });
+        showFaces();
+        state.last = current.slice(); save();
+        rolling = false;
+      }
+    }, 80);
+  }
+  $('rollBtn').onclick = function () { roll(); };
+  dieEls[0].onclick = function () { roll(0); };
+  dieEls[1].onclick = function () { roll(1); };
+
+  // boil: re-seed the wobble 12 times a second, like a fresh drawing each frame
+  var boilA = $('boilA'), boilB = $('boilB'), seed = 1;
+  setInterval(function () {
+    if (document.hidden) return;
+    seed = seed % 3 + 1;
+    boilA.setAttribute('seed', seed); boilB.setAttribute('seed', seed + 4);
+  }, 1000 / 6);
+
+  // ---------- screens ----------
+  function show(id) {
+    ['home', 'draw', 'book'].forEach(function (s) { $(s).hidden = s !== id; });
+    window.scrollTo(0, 0);
+  }
+  function updateBookCount() {
+    var n = state.doodles.length;
+    $('bookCount').textContent = n ? 'My doodle book (' + n + ')' : 'My doodle book';
+  }
+  updateBookCount();
+
+  // ---------- crayon box ----------
+  var CRAYONS = [
+    { name: 'indigo', c: '#2f3a78' }, { name: 'red', c: '#d9443a' }, { name: 'coral', c: '#f2765a' },
+    { name: 'orange', c: '#f39a2c' }, { name: 'lemon', c: '#f6cf45' }, { name: 'green', c: '#5fa04a' },
+    { name: 'teal', c: '#2a9d8f' }, { name: 'sky', c: '#6fb3e0' }, { name: 'plum', c: '#8a4f9e' },
+    { name: 'pink', c: '#f29ac0' }, { name: 'brown', c: '#8b5a3c' }
+  ];
+  var box = $('crayons');
+  CRAYONS.forEach(function (cr, i) {
+    var b = document.createElement('button');
+    b.className = 'crayon'; b.setAttribute('aria-label', cr.name + ' crayon'); b.dataset.i = i;
+    b.innerHTML = '<svg viewBox="0 0 22 60"><g filter="url(#wob)" stroke="#2f3a78" stroke-width="1.6" stroke-linejoin="round">' +
+      '<path d="M5 18 L11 2 L17 18 Z" fill="' + cr.c + '"/>' +
+      '<rect x="4" y="18" width="14" height="44" rx="2" fill="' + cr.c + '"/>' +
+      '<rect x="4" y="26" width="14" height="14" fill="#fbf8f0" fill-opacity=".55"/></g></svg>';
+    b.onclick = function () { setCrayon(i); };
+    box.appendChild(b);
+  });
+  var eraserBtn = document.createElement('button');
+  eraserBtn.className = 'crayon'; eraserBtn.setAttribute('aria-label', 'eraser');
+  eraserBtn.innerHTML = '<svg viewBox="0 0 22 60"><g filter="url(#wob)" stroke="#2f3a78" stroke-width="1.6" stroke-linejoin="round">' +
+    '<rect x="2" y="22" width="18" height="40" rx="4" fill="#f29ac0" fill-opacity=".5"/><rect x="2" y="40" width="18" height="22" rx="2" fill="#6fb3e0"/></g></svg>';
+  eraserBtn.onclick = function () { setCrayon(-1); };
+  box.appendChild(eraserBtn);
+
+  var tool = { i: 0, fat: false };
+  function setCrayon(i) {
+    tool.i = i;
+    Array.prototype.forEach.call(box.children, function (el, k) { el.classList.toggle('on', i === -1 ? k === CRAYONS.length : k === i); });
+  }
+  setCrayon(0);
+  $('sizeBtn').onclick = function () { tool.fat = !tool.fat; this.textContent = tool.fat ? 'Thin' : 'Fat'; };
+
+  // ---------- wax on paper tooth ----------
+  // Each crayon is a pattern anchored to the page: wax only sticks to the peaks of the
+  // paper's tooth, so a light pass is speckled and going over it again fills it in.
+  var ink = $('ink'), live = $('live'), pad = $('pad');
+  var ictx = ink.getContext('2d'), lctx = live.getContext('2d');
+  var dpr = Math.min(window.devicePixelRatio || 1, 3);
+  var W = 0, H = 0;
+  var toothData = null, TS = 256;
+  function makeTooth() {
+    // value noise, three octaves + a horizontal fibre
+    var g = TS, out = new Float32Array(g * g);
+    function lattice(n) { var a = new Float32Array((n + 1) * (n + 1)); for (var k = 0; k < a.length; k++) a[k] = Math.random(); for (var y = 0; y <= n; y++) a[y * (n + 1) + n] = a[y * (n + 1)]; for (var x = 0; x <= n; x++) a[n * (n + 1) + x] = a[x]; return a; }
+    var oct = [[64, .5], [32, .3], [128, .35]];
+    oct.forEach(function (o) {
+      var n = o[0], L = lattice(n), s = n / g;
+      for (var y = 0; y < g; y++) for (var x = 0; x < g; x++) {
+        var fx = x * s, fy = y * s, x0 = fx | 0, y0 = fy | 0, tx = fx - x0, ty = fy - y0;
+        tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+        var a = L[y0 * (n + 1) + x0], b = L[y0 * (n + 1) + x0 + 1], c = L[(y0 + 1) * (n + 1) + x0], d = L[(y0 + 1) * (n + 1) + x0 + 1];
+        out[y * g + x] += o[1] * (a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty);
+      }
+    });
+    var fib = new Float32Array(g); for (var y2 = 0; y2 < g; y2++) fib[y2] = Math.random() * .12;
+    for (var k2 = 0; k2 < out.length; k2++) out[k2] = out[k2] / 1.15 + fib[(k2 / g) | 0];
+    return out;
+  }
+  var patterns = {};
+  function crayonPattern(hex) {
+    if (patterns[hex]) return patterns[hex];
+    if (!toothData) toothData = makeTooth();
+    var cv = document.createElement('canvas'); cv.width = cv.height = TS;
+    var c = cv.getContext('2d'), img = c.createImageData(TS, TS), d = img.data;
+    var r = parseInt(hex.slice(1, 3), 16), gg = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+    var pressure = .78, k = .62;
+    for (var p = 0; p < toothData.length; p++) {
+      var t = toothData[p], thr = 1 - k * pressure - .02;
+      var a = Math.max(0, Math.min(1, (t - thr) / .09));
+      d[p * 4] = r; d[p * 4 + 1] = gg; d[p * 4 + 2] = b; d[p * 4 + 3] = Math.round(a * 235);
+    }
+    c.putImageData(img, 0, 0);
+    patterns[hex] = c.createPattern(cv, 'repeat');
+    return patterns[hex];
+  }
+
+  var strokes = [], cur = null;
+  function size() {
+    var r = pad.getBoundingClientRect();
+    W = Math.max(1, Math.round(r.width * dpr)); H = Math.max(1, Math.round(r.height * dpr));
+    ink.width = live.width = W; ink.height = live.height = H;
+    patterns = {};
+    redraw();
+  }
+  function widthFor(s) { return (s.fat ? 16 : 6.5) * dpr * (W / dpr) / 360; }
+  function paintStroke(ctx, s) {
+    var pts = s.p; if (!pts.length) return;
+    var scale = W; // points stored as fractions of pad width
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    var w = widthFor(s);
+    if (s.c === 'erase') { ctx.globalCompositeOperation = 'destination-out'; ctx.strokeStyle = '#000'; ctx.lineWidth = w * 2.2; }
+    else { ctx.strokeStyle = crayonPattern(s.c); ctx.lineWidth = w; }
+    ctx.beginPath();
+    ctx.moveTo(pts[0] * scale, pts[1] * scale);
+    if (pts.length === 2) ctx.lineTo(pts[0] * scale + .5, pts[1] * scale + .5);
+    for (var i = 2; i < pts.length; i += 2) {
+      // a tiny hand wobble so lines are never ruler-straight
+      ctx.lineTo(pts[i] * scale, pts[i + 1] * scale);
+    }
+    ctx.stroke();
+    if (s.c !== 'erase') { // a thinner, denser core pass, like real crayon pressure
+      ctx.lineWidth = w * .45; ctx.globalAlpha = .55; ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function redraw() {
+    ictx.clearRect(0, 0, W, H);
+    strokes.forEach(function (s) { paintStroke(ictx, s); });
+    lctx.clearRect(0, 0, W, H);
+  }
+
+  var drawing = false, locked = false, pid = null;
+  function ptFrom(e) { var r = live.getBoundingClientRect(); return [(e.clientX - r.left) * dpr / W, (e.clientY - r.top) * dpr / W]; }
+  live.addEventListener('pointerdown', function (e) {
+    if (locked || pid !== null) return;
+    pid = e.pointerId; live.setPointerCapture(pid);
+    var p = ptFrom(e);
+    cur = { c: tool.i === -1 ? 'erase' : CRAYONS[tool.i].c, fat: tool.fat, p: [p[0], p[1]] };
+    drawing = true;
+    if (cur.c === 'erase') { strokes.push(cur); } // erase straight onto the ink
+    renderLive();
+    e.preventDefault();
+  });
+  live.addEventListener('pointermove', function (e) {
+    if (!drawing || e.pointerId !== pid) return;
+    var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    evs.forEach(function (ev) {
+      var p = ptFrom(ev), n = cur.p.length;
+      var dx = p[0] - cur.p[n - 2], dy = p[1] - cur.p[n - 1];
+      if (dx * dx + dy * dy > 0.000004) cur.p.push(p[0], p[1]);
+    });
+    renderLive();
+  });
+  function endStroke(e) {
+    if (!drawing || (e && e.pointerId !== pid)) return;
+    drawing = false; pid = null;
+    if (cur.c !== 'erase') { strokes.push(cur); paintStroke(ictx, cur); lctx.clearRect(0, 0, W, H); }
+    else redraw();
+    cur = null;
+  }
+  live.addEventListener('pointerup', endStroke);
+  live.addEventListener('pointercancel', endStroke);
+  var liveQueued = false;
+  function renderLive() {
+    if (liveQueued) return; liveQueued = true;
+    requestAnimationFrame(function () {
+      liveQueued = false;
+      if (!cur) return;
+      if (cur.c === 'erase') { redraw(); return; }
+      lctx.clearRect(0, 0, W, H); paintStroke(lctx, cur);
+    });
+  }
+  $('undoBtn').onclick = function () { if (locked) return; strokes.pop(); redraw(); };
+
+  // ---------- the 90-second clock ----------
+  var TOTAL = 90, endAt = 0, tick = null;
+  function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+  function startDrawing() {
+    strokes = []; cur = null; locked = false;
+    $('drawPrompt').textContent = cap(promptText());
+    $('tools').hidden = false; $('after').hidden = true; $('crayons').style.visibility = '';
+    var old = pad.querySelector('.stamp'); if (old) old.remove();
+    show('draw');
+    requestAnimationFrame(size);
+    endAt = Date.now() + TOTAL * 1000;
+    $('timebar').classList.remove('hurry');
+    clearInterval(tick); tick = setInterval(updateClock, 200); updateClock();
+  }
+  function updateClock() {
+    var left = (endAt - Date.now()) / 1000;
+    $('clock').textContent = fmt(left);
+    $('timefill').style.transform = 'scaleX(' + Math.max(0, left / TOTAL) + ')';
+    $('timebar').classList.toggle('hurry', left <= 15);
+    if (left <= 0) finish(true);
+  }
+  function finish(timeUp) {
+    clearInterval(tick); tick = null;
+    if (drawing) endStroke();
+    locked = true;
+    $('clock').textContent = fmt((endAt - Date.now()) / 1000);
+    var st = document.createElement('div'); st.className = 'stamp';
+    st.textContent = timeUp ? 'Crayons down!' : 'Nice one!';
+    pad.appendChild(st);
+    if (timeUp && navigator.vibrate) navigator.vibrate([60, 40, 60]);
+    $('tools').hidden = true; $('after').hidden = false; $('crayons').style.visibility = 'hidden';
+  }
+  $('goDraw').onclick = startDrawing;
+  $('doneBtn').onclick = function () { finish(false); };
+  $('tossBtn').onclick = function () { show('home'); };
+  $('keepBtn').onclick = function () {
+    var url = exportPage();
+    var d = new Date();
+    state.doodles.unshift({ id: d.getTime(), prompt: promptText(), img: url, at: d.toISOString() });
+    if (!save()) {
+      state.doodles.shift();
+      toast('Your book is full. Remove a few pages first.');
+      openBook();
+      return;
+    }
+    updateBookCount();
+    openBook();
+    toast('Pinned in your book');
+  };
+
+  // a picture-book page: paper, your doodle, and the prompt written underneath
+  function exportPage() {
+    var OW = 720, OH = 900, pad2 = 30, capH = 120;
+    var c = document.createElement('canvas'); c.width = OW; c.height = OH;
+    var x = c.getContext('2d');
+    x.fillStyle = '#fbf8f0'; x.fillRect(0, 0, OW, OH);
+    // paper tooth
+    var tp = x.createPattern(toothCanvas(), 'repeat');
+    x.globalAlpha = .06; x.fillStyle = tp; x.fillRect(0, 0, OW, OH); x.globalAlpha = 1;
+    var aw = OW - pad2 * 2, ah = OH - pad2 - capH;
+    // frame just the part you drew on, so small doodles still fill the page
+    var bx0 = W, by0 = H, bx1 = 0, by1 = 0;
+    strokes.forEach(function (st) {
+      if (st.c === 'erase') return;
+      var m = widthFor(st);
+      for (var i = 0; i < st.p.length; i += 2) {
+        var px = st.p[i] * W, py = st.p[i + 1] * W;
+        bx0 = Math.min(bx0, px - m); by0 = Math.min(by0, py - m); bx1 = Math.max(bx1, px + m); by1 = Math.max(by1, py + m);
+      }
+    });
+    if (bx1 <= bx0) { bx0 = 0; by0 = 0; bx1 = W; by1 = H; }
+    var mg = W * .06; bx0 = Math.max(0, bx0 - mg); by0 = Math.max(0, by0 - mg); bx1 = Math.min(W, bx1 + mg); by1 = Math.min(H, by1 + mg);
+    var sw = bx1 - bx0, sh = by1 - by0;
+    var s = Math.min(aw / sw, ah / sh, 2.2 * OW / W);
+    var dw = sw * s, dh = sh * s;
+    x.drawImage(ink, bx0, by0, sw, sh, pad2 + (aw - dw) / 2, pad2 + (ah - dh) / 2, dw, dh);
+    x.fillStyle = '#2f3a78';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    var txt = cap(promptText()), fs = 50;
+    x.font = '700 ' + fs + 'px Gaegu, "Patrick Hand", sans-serif';
+    while (x.measureText(txt).width > OW - 60 && fs > 26) { fs -= 2; x.font = '700 ' + fs + 'px Gaegu, "Patrick Hand", sans-serif'; }
+    x.fillText(txt, OW / 2, OH - capH / 2 - 4);
+    x.strokeStyle = 'rgba(242,118,90,.7)'; x.lineWidth = 6; x.lineCap = 'round';
+    var tw = Math.min(OW - 80, x.measureText(txt).width + 20);
+    x.beginPath(); x.moveTo(OW / 2 - tw / 2, OH - capH / 2 + fs * .45); x.quadraticCurveTo(OW / 2, OH - capH / 2 + fs * .45 + 6, OW / 2 + tw / 2, OH - capH / 2 + fs * .45 - 2); x.stroke();
+    return c.toDataURL('image/jpeg', .72);
+  }
+  var _tooth = null;
+  function toothCanvas() {
+    if (_tooth) return _tooth;
+    if (!toothData) toothData = makeTooth();
+    var cv = document.createElement('canvas'); cv.width = cv.height = TS;
+    var c = cv.getContext('2d'), img = c.createImageData(TS, TS), d = img.data;
+    for (var p = 0; p < toothData.length; p++) { var v = toothData[p] < .45 ? 120 : 255; d[p * 4] = v; d[p * 4 + 1] = v * .95; d[p * 4 + 2] = v * .85; d[p * 4 + 3] = 255; }
+    c.putImageData(img, 0, 0); _tooth = cv; return cv;
+  }
+
+  // ---------- the book ----------
+  function openBook() {
+    var g = $('grid'); g.innerHTML = '';
+    var n = state.doodles.length;
+    $('count').textContent = n === 1 ? '1 page so far' : n + ' pages so far';
+    $('count').hidden = !n;
+    $('empty').hidden = !!n;
+    state.doodles.forEach(function (dd) {
+      var b = document.createElement('button');
+      b.className = 'page'; b.setAttribute('aria-label', dd.prompt);
+      b.innerHTML = '<span class="tape"></span><img alt="">';
+      b.querySelector('img').src = dd.img;
+      b.onclick = function () { view(dd); };
+      g.appendChild(b);
+    });
+    show('book');
+  }
+  $('openBook').onclick = openBook;
+  $('bookBack').onclick = function () { show('home'); roll(); };
+
+  var viewing = null;
+  function view(dd) {
+    viewing = dd;
+    $('viewImg').src = dd.img; $('viewImg').alt = dd.prompt;
+    $('viewWhen').textContent = new Date(dd.at).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+    $('viewer').hidden = false;
+  }
+  $('viewClose').onclick = function () { $('viewer').hidden = true; };
+  $('viewDelete').onclick = function () {
+    if (!viewing) return;
+    state.doodles = state.doodles.filter(function (d) { return d.id !== viewing.id; });
+    save(); updateBookCount();
+    $('viewer').hidden = true; openBook(); toast('Page removed');
+  };
+  $('viewShare').onclick = function () {
+    if (!viewing) return;
+    var dd = viewing, name = 'doodle-' + dd.prompt.replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '.jpg';
+    fetch(dd.img).then(function (r) { return r.blob(); }).then(function (blob) {
+      var file = new File([blob], name, { type: 'image/jpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        return navigator.share({ files: [file], title: 'Doodle Dice', text: cap(dd.prompt) + ', drawn in 90 seconds' }).catch(function () {});
+      }
+      var a = document.createElement('a'); a.href = dd.img; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    });
+  };
+
+  var toastT = null;
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 2200);
+  }
+
+  window.addEventListener('resize', function () { if (!$('draw').hidden) size(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && tick) updateClock(); });
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
