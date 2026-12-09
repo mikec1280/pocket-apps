@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Two-minute reset</title>
+<meta name="description" content="Two minutes of slow breathing while you rake the paper with your finger.">
+<meta name="theme-color" content="#F2ECDE">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Reset">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Style: Lemo-Opuscar "Chinese Ink Wash". Warm rice paper, black ink in five
+     tones, one vermilion seal. Most of the screen is empty paper. Your finger is
+     a dry five-bristle rake that leaves light ink tracks; they fade like wet
+     sand settling. The breath is an ink bloom that swells and recedes. */
+  --paper: #F2ECDE;
+  --ink: #1E1B18;
+  --ink-heavy: rgba(30,27,24,.6);
+  --ink-light: rgba(30,27,24,.34);
+  --ink-clear: rgba(30,27,24,.16);
+  --seal: #B02E22;
+  --font: "Cormorant Garamond", "Iowan Old Style", "Palatino", Georgia, serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); }
+body {
+  color: var(--ink);
+  font: 18px/1.4 var(--font);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none; user-select: none;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#ink { mix-blend-mode: multiply; }
+#breath { mix-blend-mode: multiply; pointer-events: none; }
+[hidden] { display: none !important; }
+
+.layer {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: calc(24px + env(safe-area-inset-top)) 28px calc(28px + env(safe-area-inset-bottom));
+  text-align: center;
+  pointer-events: none;
+  transition: opacity .9s ease;
+}
+.layer.fade { opacity: 0; }
+.layer button, .layer .tap { pointer-events: auto; }
+
+.seal {
+  width: 64px; height: 64px; border-radius: 9px;
+  background: var(--seal); color: var(--paper);
+  display: grid; place-items: center;
+  font: 600 18px/1.05 var(--font); letter-spacing: .04em;
+  transform: rotate(-4deg);
+  box-shadow: inset 0 0 0 3px rgba(242,236,222,.2);
+  margin-bottom: 26px;
+}
+h1 { margin: 0; font-weight: 500; font-size: 44px; line-height: 1.05; letter-spacing: .01em; }
+.sub { margin: 14px 0 0; max-width: 300px; color: var(--ink-heavy); font-size: 20px; font-style: italic; }
+.count { margin: 26px 0 0; color: var(--ink-light); font-size: 17px; min-height: 1.4em; }
+
+.brush-btn {
+  appearance: none; border: 0; cursor: pointer;
+  margin-top: 40px;
+  padding: 14px 44px 16px;
+  background: none; color: var(--ink);
+  font: 600 24px/1 var(--font); letter-spacing: .06em;
+  position: relative;
+}
+.brush-btn::before {
+  /* a single loaded brushstroke behind the word */
+  content: ""; position: absolute; inset: 6px -6px 4px -10px; z-index: -1;
+  background: radial-gradient(ellipse 60% 70% at 40% 55%, rgba(30,27,24,.16), rgba(30,27,24,.07) 70%, transparent 72%);
+  border-radius: 46% 54% 50% 48% / 60% 50% 55% 45%;
+  transform: rotate(-2deg);
+}
+.brush-btn.small { margin-top: 18px; font-size: 20px; padding: 10px 30px 12px; color: var(--ink-heavy); }
+.brush-btn.small::before { opacity: .55; }
+
+/* during the session */
+#hud { justify-content: space-between; }
+.hud-top { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+.hud-top button {
+  appearance: none; border: 0; background: none; padding: 8px 4px; cursor: pointer;
+  font: 500 18px/1 var(--font); color: var(--ink-light);
+}
+#clock { font: 500 18px/1 var(--font); color: var(--ink-light); font-variant-numeric: tabular-nums; }
+.cue { margin-top: auto; padding-bottom: 6vh; }
+#cue { font: italic 500 30px/1 var(--font); color: var(--ink-heavy); transition: opacity .8s ease; }
+.hint { margin-top: 12px; font-size: 16px; color: var(--ink-light); transition: opacity 1.2s ease; }
+</style>
+</head>
+<body>
+<canvas id="paper"></canvas>
+<canvas id="ink"></canvas>
+<canvas id="breath"></canvas>
+
+<section class="layer" id="start">
+  <div class="seal">two<br>min</div>
+  <h1>Two-minute<br>reset</h1>
+  <p class="sub">Look away from the screen for a bit. Breathe slowly and rake the paper.</p>
+  <p class="count" id="count"></p>
+  <button class="brush-btn" id="begin">Begin</button>
+</section>
+
+<section class="layer" id="hud" hidden>
+  <div class="hud-top">
+    <button id="stop">Stop</button>
+    <span id="clock">2:00</span>
+  </div>
+  <div class="cue">
+    <div id="cue">breathe in</div>
+    <div class="hint" id="hint">drag your finger through the paper</div>
+  </div>
+</section>
+
+<section class="layer" id="done" hidden>
+  <div class="seal">done</div>
+  <h1>That's two<br>minutes.</h1>
+  <p class="sub" id="doneLine">Welcome back.</p>
+  <button class="brush-btn" id="again">Once more</button>
+  <button class="brush-btn small" id="finish">I'm good</button>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  var IN = 4, OUT = 6, CYCLE = IN + OUT, TOTAL = 120; // 12 slow breaths
+  var KEY = 'two-minute-reset.v1';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var paperC = $('paper'), inkC = $('ink'), breathC = $('breath');
+  var pctx = paperC.getContext('2d'), ictx = inkC.getContext('2d'), bctx = breathC.getContext('2d');
+  var W = 0, H = 0, DPR = 1;
+
+  // ---------- saved data ----------
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || { total: 0, days: [] }; }
+    catch (e) { return { total: 0, days: [] }; }
+  }
+  function save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function todayCount(d) { var t = today(); return d.days.filter(function (x) { return x === t; }).length; }
+  function showCount() {
+    var d = load(), t = todayCount(d);
+    $('count').textContent = d.total === 0 ? '' :
+      (t ? t + (t === 1 ? ' reset today' : ' resets today') + ' · ' : '') + d.total + ' in all';
+  }
+
+  // ---------- paper ----------
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function paintPaper() {
+    pctx.setTransform(1, 0, 0, 1, 0, 0);
+    var w = paperC.width, h = paperC.height;
+    pctx.fillStyle = '#F2ECDE'; pctx.fillRect(0, 0, w, h);
+    // cloud mottling from a tiny noise canvas, scaled up soft
+    var n = document.createElement('canvas'); n.width = 24; n.height = 40;
+    var nc = n.getContext('2d'), img = nc.createImageData(24, 40);
+    for (var i = 0; i < img.data.length; i += 4) {
+      var v = Math.random();
+      img.data[i] = 120; img.data[i + 1] = 100; img.data[i + 2] = 70; img.data[i + 3] = v * 18;
+    }
+    nc.putImageData(img, 0, 0);
+    pctx.imageSmoothingEnabled = true; pctx.imageSmoothingQuality = 'high';
+    pctx.drawImage(n, 0, 0, w, h);
+    // long fibres
+    pctx.lineCap = 'round';
+    var fibres = Math.round(w * h / 9000);
+    for (var f = 0; f < fibres; f++) {
+      var x = rand(0, w), y = rand(0, h), a = rand(0, Math.PI * 2), L = rand(8, 40) * DPR;
+      pctx.strokeStyle = 'rgba(110,90,60,' + rand(.04, .1) + ')';
+      pctx.lineWidth = rand(.4, 1) * DPR;
+      pctx.beginPath(); pctx.moveTo(x, y);
+      pctx.quadraticCurveTo(x + Math.cos(a + .4) * L / 2, y + Math.sin(a + .4) * L / 2, x + Math.cos(a) * L, y + Math.sin(a) * L);
+      pctx.stroke();
+    }
+    // pulp flecks
+    for (var p = 0; p < fibres / 2; p++) {
+      pctx.fillStyle = 'rgba(90,70,45,' + rand(.05, .15) + ')';
+      pctx.fillRect(rand(0, w), rand(0, h), DPR * rand(.6, 1.6), DPR * rand(.6, 1.6));
+    }
+    // light vignette
+    var g = pctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .35, w / 2, h / 2, Math.max(w, h) * .75);
+    g.addColorStop(0, 'rgba(120,95,60,0)'); g.addColorStop(1, 'rgba(120,95,60,.12)');
+    pctx.fillStyle = g; pctx.fillRect(0, 0, w, h);
+    // the vermilion seal, bottom right, tiny
+    var s = 22 * DPR, sx = w - s - 20 * DPR, sy = h - s - 26 * DPR - safeBottom() * DPR;
+    pctx.save(); pctx.translate(sx + s / 2, sy + s / 2); pctx.rotate(-.07);
+    pctx.fillStyle = 'rgba(176,46,34,.85)'; pctx.fillRect(-s / 2, -s / 2, s, s);
+    pctx.fillStyle = '#F2ECDE'; pctx.font = '600 ' + (9 * DPR) + 'px ' + 'Georgia, serif';
+    pctx.textAlign = 'center'; pctx.textBaseline = 'middle';
+    pctx.fillText('二', 0, -s * .18); pctx.fillText('分', 0, s * .2);
+    pctx.restore();
+  }
+  function safeBottom() {
+    var v = getComputedStyle(document.documentElement).getPropertyValue('--sab');
+    return parseFloat(v) || 0;
+  }
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    var keep = null;
+    if (inkC.width) { keep = document.createElement('canvas'); keep.width = inkC.width; keep.height = inkC.height; keep.getContext('2d').drawImage(inkC, 0, 0); }
+    [paperC, inkC, breathC].forEach(function (c) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); });
+    paintPaper();
+    ictx.setTransform(1, 0, 0, 1, 0, 0);
+    if (keep) ictx.drawImage(keep, 0, 0, inkC.width, inkC.height);
+    ictx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    bctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+
+  // ---------- the rake (five dry bristles) ----------
+  var TINES = 5, GAP = 9;
+  var strokes = {}; // pointerId -> {x,y,dx,dy,prev:[{x,y}], load:[]}
+  var raked = false;
+
+  function tinePoints(x, y, dx, dy) {
+    var nx = -dy, ny = dx, out = [];
+    for (var i = 0; i < TINES; i++) {
+      var o = (i - (TINES - 1) / 2) * GAP;
+      out.push({ x: x + nx * o, y: y + ny * o });
+    }
+    return out;
+  }
+  function onDown(e) {
+    if (e.target.closest && e.target.closest('button')) return;
+    strokes[e.pointerId] = { x: e.clientX, y: e.clientY, dx: 1, dy: 0, prev: null, load: [], t: 0 };
+    for (var i = 0; i < TINES; i++) strokes[e.pointerId].load.push(rand(.7, 1));
+  }
+  function onMove(e) {
+    var s = strokes[e.pointerId]; if (!s) return;
+    var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    if (!evs.length) evs = [e];
+    for (var k = 0; k < evs.length; k++) rakeTo(s, evs[k].clientX, evs[k].clientY);
+  }
+  function rakeTo(s, x, y) {
+    var mx = x - s.x, my = y - s.y, d = Math.hypot(mx, my);
+    if (d < 2) return;
+    // smooth the direction so the rake turns gently
+    var ux = mx / d, uy = my / d;
+    s.dx = s.dx * .75 + ux * .25; s.dy = s.dy * .75 + uy * .25;
+    var dl = Math.hypot(s.dx, s.dy) || 1; s.dx /= dl; s.dy /= dl;
+    var pts = tinePoints(x, y, s.dx, s.dy);
+    if (s.prev) {
+      var speed = Math.min(d / 18, 1);
+      ictx.lineCap = 'round';
+      for (var i = 0; i < TINES; i++) {
+        s.load[i] = Math.max(.35, s.load[i] - .0015 + rand(-.03, .03));
+        // dry brush: faster strokes break up into flying white
+        if (Math.random() < speed * .06) continue;
+        var a = .22 * s.load[i] * (1 - speed * .3);
+        ictx.strokeStyle = 'rgba(30,27,24,' + a.toFixed(3) + ')';
+        ictx.lineWidth = rand(1.6, 3.2) * (1 - speed * .3);
+        ictx.beginPath(); ictx.moveTo(s.prev[i].x, s.prev[i].y); ictx.lineTo(pts[i].x, pts[i].y); ictx.stroke();
+        // the sand pushed up beside each groove: a fainter hair line
+        if (i < TINES - 1 && Math.random() < .6) {
+          ictx.strokeStyle = 'rgba(30,27,24,' + (a * .25).toFixed(3) + ')';
+          ictx.lineWidth = .8;
+          ictx.beginPath();
+          ictx.moveTo((s.prev[i].x + s.prev[i + 1].x) / 2, (s.prev[i].y + s.prev[i + 1].y) / 2);
+          ictx.lineTo((pts[i].x + pts[i + 1].x) / 2, (pts[i].y + pts[i + 1].y) / 2);
+          ictx.stroke();
+        }
+      }
+      if (!raked) { raked = true; $('hint').style.opacity = 0; }
+    }
+    s.prev = pts; s.x = x; s.y = y;
+  }
+  function onUp(e) { delete strokes[e.pointerId]; }
+  document.addEventListener('pointerdown', onDown);
+  document.addEventListener('pointermove', onMove);
+  document.addEventListener('pointerup', onUp);
+  document.addEventListener('pointercancel', onUp);
+  document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+
+  // the paper slowly smooths itself back out
+  var lastFade = 0;
+  function fadeInk(now) {
+    if (now - lastFade < 150) return;
+    lastFade = now;
+    ictx.save(); ictx.setTransform(1, 0, 0, 1, 0, 0);
+    ictx.globalCompositeOperation = 'destination-out';
+    ictx.fillStyle = 'rgba(0,0,0,.01)';
+    ictx.fillRect(0, 0, inkC.width, inkC.height);
+    ictx.restore();
+  }
+
+  // ---------- the breath ----------
+  var blobs = []; // fixed irregular edge for the ink bloom
+  for (var b = 0; b < 7; b++) blobs.push({ a: rand(0, 6.28), dx: rand(-.06, .06), dy: rand(-.06, .06), r: rand(.82, 1), o: rand(.6, 1) });
+  var ring = []; for (var r = 0; r < 64; r++) ring.push(rand(-.012, .012));
+
+  var running = false, t0 = 0, lastCue = '', idleT = 0;
+  function ease(x) { return .5 - .5 * Math.cos(Math.PI * x); }
+  function breathAt(t) {
+    var c = t % CYCLE;
+    if (c < IN) return { v: ease(c / IN), cue: 'breathe in' };
+    return { v: 1 - ease((c - IN) / OUT), cue: 'breathe out' };
+  }
+
+  function drawBreath(v, alpha) {
+    bctx.clearRect(0, 0, W, H);
+    if (alpha <= 0) return;
+    var cx = W / 2, cy = H * .44, m = Math.min(W, H);
+    var rMin = m * .1, rMax = m * .33, R = rMin + (rMax - rMin) * v;
+
+    // guide ring: a pale, broken ensō at full size
+    bctx.save();
+    bctx.globalAlpha = alpha;
+    bctx.lineCap = 'round';
+    for (var i = 0; i < 58; i++) {
+      var a1 = -1.9 + i / 64 * Math.PI * 2, a2 = -1.9 + (i + 1) / 64 * Math.PI * 2;
+      var rr = rMax * (1 + ring[i]);
+      bctx.strokeStyle = 'rgba(30,27,24,' + (.13 * (1 - i / 80)).toFixed(3) + ')';
+      bctx.lineWidth = 3.2 * (1 - i / 75);
+      bctx.beginPath(); bctx.arc(cx, cy, rr, a1, a2); bctx.stroke();
+    }
+    // the bloom: overlapping soft washes, darker toward the edge like wet ink drying
+    for (var k = 0; k < blobs.length; k++) {
+      var B = blobs[k], rx = R * B.r, bx = cx + B.dx * R, by = cy + B.dy * R;
+      var g = bctx.createRadialGradient(bx, by, rx * .1, bx, by, rx);
+      var base = (.05 + .08 * v) * B.o;
+      g.addColorStop(0, 'rgba(30,27,24,' + (base * .7).toFixed(3) + ')');
+      g.addColorStop(.78, 'rgba(30,27,24,' + base.toFixed(3) + ')');
+      g.addColorStop(.93, 'rgba(30,27,24,' + (base * 1.5).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(30,27,24,0)');
+      bctx.fillStyle = g;
+      bctx.beginPath(); bctx.arc(bx, by, rx, 0, Math.PI * 2); bctx.fill();
+    }
+    bctx.restore();
+  }
+
+  // ---------- session ----------
+  var wakeLock = null;
+  function holdScreen() {
+    if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; }).catch(function () {});
+  }
+  function letScreenSleep() { if (wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; } }
+
+  function show(id) {
+    ['start', 'hud', 'done'].forEach(function (x) {
+      var el = $(x);
+      if (x === id) { el.hidden = false; el.classList.add('fade'); void el.offsetWidth; el.classList.remove('fade'); }
+      else el.hidden = true;
+    });
+  }
+
+  var breathAlpha = 0, finished = false;
+  function begin() {
+    running = true; finished = false; t0 = performance.now(); lastCue = '';
+    raked = false; $('hint').style.opacity = 1;
+    show('hud'); holdScreen();
+  }
+  function stop() { running = false; letScreenSleep(); showCount(); show('start'); }
+  function complete() {
+    running = false; letScreenSleep();
+    var d = load(); d.total += 1; d.days.push(today());
+    d.days = d.days.slice(-60); save(d);
+    var t = todayCount(d);
+    $('doneLine').textContent = t > 1 ? 'Reset number ' + t + ' today. Welcome back.' : 'Welcome back.';
+    if (navigator.vibrate) navigator.vibrate(30);
+    show('done');
+  }
+  $('begin').addEventListener('click', begin);
+  $('again').addEventListener('click', begin);
+  $('stop').addEventListener('click', stop);
+  $('finish').addEventListener('click', function () { showCount(); show('start'); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && running) holdScreen(); });
+
+  function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+
+  function frame(now) {
+    fadeInk(now);
+    var v = 0, target = 0;
+    if (running) {
+      var t = (now - t0) / 1000;
+      if (t >= TOTAL) { complete(); }
+      else {
+        var br = breathAt(t); v = br.v; target = 1;
+        if (br.cue !== lastCue) {
+          lastCue = br.cue; var cue = $('cue');
+          cue.style.opacity = 0;
+          setTimeout(function () { cue.textContent = lastCue; cue.style.opacity = 1; }, 400);
+        }
+        $('clock').textContent = fmt(TOTAL - t);
+      }
+    } else {
+      // resting: a barely-there bloom that drifts
+      idleT = now / 1000; v = .25 + .1 * Math.sin(idleT / 2.2); target = $('start').hidden ? 0 : .5;
+    }
+    breathAlpha += (target - breathAlpha) * .04;
+    drawBreath(v, breathAlpha);
+    requestAnimationFrame(frame);
+  }
+
+  // safe-area value for drawing the seal
+  var probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;bottom:0;height:env(safe-area-inset-bottom);visibility:hidden';
+  document.body.appendChild(probe);
+  document.documentElement.style.setProperty('--sab', probe.offsetHeight + 'px');
+
+  resize(); showCount(); requestAnimationFrame(frame);
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+})();
+</script>
+</body>
+</html>
