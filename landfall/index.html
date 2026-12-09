@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Landfall</title>
+<meta name="description" content="Put your phone down and your explorers build a city through the ages. Pick it up and trouble starts.">
+<meta name="theme-color" content="#1a1c2c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Landfall">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root { --ink:#1a1c2c; --white:#f4f4f4; --silver:#94b0c2; --box:#29366f; --box2:#3b5dc9; --text:#f4f4f4; --gold:#ffcd75; --red:#b13e53; --green:#38b764; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--ink); color: var(--text); }
+  body { font: 700 15px/1.35 ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+  #app { max-width: 480px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  .win { margin: 8px; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 8px; color: var(--text);
+    box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--silver), 0 0 0 6px var(--ink);
+    background: repeating-conic-gradient(var(--box) 0 25%, var(--box2) 0 50%) 0 0 / 4px 4px; background-color: var(--box); text-shadow: 1px 1px 0 rgba(0,0,0,.6); }
+  /* skins follow the era: light box, black box, then blue */
+  body.skin0 .win { background: #e8dcb8; color: #2a2a1c; text-shadow: none; }
+  body.skin1 .win { background: #000; }
+  .top { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+  .top .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  #eraName { font-size: 19px; letter-spacing: 1px; text-transform: uppercase; }
+  #year { font-size: 13px; opacity: .9; white-space: nowrap; }
+  .bar { height: 12px; border: 2px solid currentColor; padding: 1px; }
+  .bar i { display: block; height: 100%; background: var(--gold); width: 0; }
+  body.skin0 .bar i { background: #6a5a2a; }
+  #next { font-size: 12px; opacity: .95; }
+  #trouble { display: none; font-size: 13px; color: #ffb3a8; }
+  body.skin0 #trouble { color: #8a1c1c; }
+  #trouble.on { display: block; }
+  #trouble .bar i { background: var(--red); }
+  #stage { position: relative; margin: 6px 8px; border: 2px solid var(--ink); box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--ink); line-height: 0; background: #000; }
+  canvas#c { width: 100%; height: auto; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  #watchTag { position: absolute; left: 6px; top: 6px; line-height: 1.2; font-size: 12px; background: var(--ink); color: var(--gold); padding: 3px 6px; display: none; }
+  #watchTag.on { display: block; }
+  .dlg { display: flex; gap: 10px; align-items: flex-start; min-height: 86px; }
+  .dlg canvas { width: 64px; height: 64px; image-rendering: pixelated; flex: none; border: 2px solid currentColor; background: #566c86; }
+  #say { margin: 0; font-size: 15px; min-height: 60px; }
+  #say:after { content: " \25BC"; font-size: 10px; animation: bl 1s steps(1) infinite; }
+  @keyframes bl { 50% { opacity: 0; } }
+  .btns { display: flex; gap: 8px; margin: 6px 8px 4px; }
+  button { font: inherit; color: var(--ink); background: var(--gold); border: 2px solid var(--ink); border-radius: 6px; padding: 14px 10px; box-shadow: 0 0 0 2px var(--white), 0 4px 0 2px #000; cursor: pointer; }
+  button:active { transform: translateY(3px); box-shadow: 0 0 0 2px var(--white), 0 1px 0 2px #000; }
+  #main { flex: 1; font-size: 17px; text-transform: uppercase; letter-spacing: 1px; }
+  #main.stop { background: var(--silver); }
+  .small { display: flex; gap: 8px; margin: 10px 8px 14px; }
+  .small button { flex: 1; background: #333c57; color: var(--white); padding: 10px 6px; font-size: 13px; }
+  .sheet { position: fixed; inset: 0; background: rgba(10,10,20,.82); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 5; }
+  .sheet.on { display: flex; }
+  .sheet .win { max-width: 440px; width: 100%; max-height: 92vh; overflow: auto; margin: 6px; font-weight: 600; -webkit-user-select: text; user-select: text; }
+  .sheet h2 { margin: 0 0 8px; font-size: 18px; text-transform: uppercase; letter-spacing: 1px; }
+  .sheet p { margin: 0 0 10px; font-size: 14px; }
+  .sheet table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px; }
+  .sheet td { padding: 3px 4px; border-bottom: 1px dashed rgba(255,255,255,.3); vertical-align: top; }
+  .sheet td:last-child { text-align: right; white-space: nowrap; }
+  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; margin: 12px 4px 8px; }
+  .chips button { padding: 12px 6px; font-size: 14px; }
+  .chips button.none { grid-column: 1 / -1; background: var(--green); color: #fff; text-shadow: 1px 1px 0 rgba(0,0,0,.5); }
+  .sheet .close { width: calc(100% - 8px); margin: 8px 4px 6px; }
+  .danger { background: none; color: #ffb3a8; border: 0; box-shadow: none; text-decoration: underline; padding: 8px 0; font-size: 12px; }
+  body.skin0 .danger { color: #8a1c1c; }
+  #log { list-style: none; margin: 0 0 8px; padding: 0; font-size: 13px; }
+  #log li { padding: 5px 0; border-bottom: 1px dashed rgba(128,128,128,.5); }
+  #log small { display: block; opacity: .75; font-size: 11px; }
+  body.icon #app > :not(#stage), body.icon #watchTag { display: none !important; }
+  body.icon #stage { margin: 0; border: 0; box-shadow: none; }
+  body.icon #app { max-width: none; padding: 0; }
+</style>
+</head>
+<body class="skin0">
+<div id="app">
+  <div class="win top">
+    <div class="row"><span id="eraName">Landfall</span><span id="year">Year 1</span></div>
+    <div class="bar"><i id="prog"></i></div>
+    <div id="next"></div>
+    <div id="trouble"><span id="troubleName"></span><div class="bar"><i id="troubleBar"></i></div></div>
+  </div>
+  <div id="stage"><canvas id="c" width="180" height="200" aria-label="Your settlement"></canvas><div id="watchTag"></div></div>
+  <div class="win dlg"><canvas id="face" width="16" height="16"></canvas><p id="say"></p></div>
+  <div class="btns"><button id="main">Put the phone down</button></div>
+  <div class="small"><button id="bHow">How it works</button><button id="bLog">Chronicle</button></div>
+</div>
+
+<div class="sheet" id="back"><div class="win">
+  <h2>Welcome back</h2>
+  <p id="backMsg"></p>
+  <p>How much of that were you on your phone? Be honest, Captain.</p>
+  <div class="chips" id="chips"></div>
+</div></div>
+
+<div class="sheet" id="how"><div class="win">
+  <h2>How it works</h2>
+  <p>Your explorers have landed. Tap <b>Put the phone down</b>, then lock the screen or just leave it. Every minute you stay off your phone, they build. Enough time and the camp grows through the ages.</p>
+  <table id="eraTable"></table>
+  <p>That is time off your phone, added up. About three hours a day gets you to the Industrial age in three or four days and to the Future in about two and a half weeks.</p>
+  <p><b>Trouble.</b> Phone time during a watch stirs up trouble that fits the age: a feud, a siege, a plague. The longer you scroll, the worse it gets and the faster the city shrinks. An hour of trouble and the city collapses back to the age before. Time off the phone heals it.</p>
+  <p><b>The honest part.</b> A web page cannot see your other apps. It only knows whether this page is in front. A locked screen and Instagram look the same to it. So when you come back, it asks how much of that time you spent on your phone, and takes your word for it.</p>
+  <p>One watch counts up to 2 hours, then the crew rests until you start another. Tap <b>I'm back</b> before you use your phone on purpose and nothing is held against you. Everything is saved on this phone only.</p>
+  <button class="close" data-close>Got it</button>
+  <button class="danger" id="reset">Start over with a new land</button>
+</div></div>
+
+<div class="sheet" id="chron"><div class="win">
+  <h2>Chronicle</h2>
+  <p id="stats"></p>
+  <ul id="log"></ul>
+  <button class="close" data-close>Close</button>
+</div></div>
+
+<script>
+(function () {
+'use strict';
+var Q = new URLSearchParams(location.search);
+var SPEED = Math.max(1, parseFloat(Q.get('speed')) || 1);
+var KEY = 'landfall-v1';
+var WATCH_MAX = 120, GRACE = 20 / 60, COLLAPSE = 60;
+
+var ERAS = [
+  { name: 'Landfall',   at: 0,    blurb: 'A ship, a beach, a campfire.' },
+  { name: 'Frontier',   at: 30,   blurb: 'Log cabins and fences.' },
+  { name: 'Village',    at: 120,  blurb: 'Cottages, a windmill, a chapel.' },
+  { name: 'Medieval',   at: 300,  blurb: 'Stone walls and a castle.' },
+  { name: 'Industrial', at: 600,  blurb: 'Factories, chimneys, a railway.' },
+  { name: 'Modern',     at: 1500, blurb: 'Glass towers and traffic.' },
+  { name: 'Future',     at: 3000, blurb: 'Spires and flying cars.' }
+];
+// trouble by era: mild, serious, dire
+var TROUBLE = [
+  ['Short rations', 'A storm wrecks the camp', 'Fever in the camp'],
+  ['Squabbles over land', 'Raiders at the fences', 'A starving winter'],
+  ['A feud between families', 'Bandits on the road', 'The pox'],
+  ['A holy quarrel', 'War. The town is under siege', 'The plague'],
+  ['Strikes at the mills', 'Riots and choking smog', 'Cholera in the water'],
+  ['Political gridlock', 'Market crash and blackouts', 'A pandemic'],
+  ['Deepfake elections', 'The drone war', 'The nanobot flu']
+];
+var LOSS = [0.5, 1, 2, 3];
+
+var S = load();
+function load() {
+  var d = null;
+  try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (!d || d.v !== 1) d = { v: 1, min: 0, trouble: 0, best: 0, total: 0, phone: 0, watch: null, log: [], seenHelp: false };
+  return d;
+}
+var demo = Q.get('demo'); // era,fraction,trouble  (for screenshots; never saved)
+if (demo) { var dp = demo.split(',').map(Number); var e0 = ERAS[dp[0]], e1 = ERAS[dp[0] + 1]; S = { v: 1, min: e0.at + (dp[1] || 0) * ((e1 ? e1.at : e0.at + 1500) - e0.at), trouble: dp[2] || 0, best: dp[0], total: 0, phone: 0, watch: null, log: [], seenHelp: true }; }
+function save() { if (demo) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+function eraOf(m) { var e = 0; for (var i = 0; i < ERAS.length; i++) if (m >= ERAS[i].at) e = i; return e; }
+function stageOf(t) { return t < 5 ? 0 : t < 15 ? 1 : t < 30 ? 2 : 3; }
+function fmt(m) { m = Math.max(0, Math.round(m)); if (m < 1) return 'under a minute'; var h = Math.floor(m / 60), r = m % 60; return h ? h + 'h' + (r ? ' ' + r + 'm' : '') : r + ' min'; }
+function chron(text) { S.log.unshift({ t: Date.now(), s: text }); if (S.log.length > 60) S.log.length = 60; }
+
+var note = null; // one-off message for the dialog box
+function build(m) {
+  if (m <= 0) return;
+  var before = eraOf(S.min);
+  S.min += m; S.total += m;
+  var hadTrouble = stageOf(S.trouble) > 0;
+  S.trouble = Math.max(0, S.trouble - m * 0.5);
+  if (hadTrouble && stageOf(S.trouble) === 0) { chron('Peace returns.'); note = 'The trouble has passed. Peace returns to the land.'; }
+  var after = eraOf(S.min);
+  if (after > before) {
+    if (after > S.best) S.best = after;
+    chron('A new age: ' + ERAS[after].name + '.');
+    note = 'A new age begins! Welcome to the ' + ERAS[after].name + ' age. ' + ERAS[after].blurb;
+  }
+}
+function phone(m) {
+  if (m <= 0) return;
+  S.phone += m;
+  var e = eraOf(S.min), st0 = stageOf(S.trouble), left = m;
+  while (left > 0) {
+    var step = Math.min(1, left); left -= step;
+    S.trouble += step;
+    S.min = Math.max(0, S.min - step * LOSS[stageOf(S.trouble)]);
+    if (S.trouble >= COLLAPSE) {
+      var to = Math.max(0, e - 1);
+      S.min = Math.min(S.min, ERAS[to].at);
+      S.trouble = 0;
+      chron('Collapse. ' + ERAS[e].name + ' falls' + (e ? ' back to ' + ERAS[to].name : ' and the explorers start again') + '.');
+      note = 'Collapse! ' + TROUBLE[e][2] + ' finished us. ' + (e ? 'We are back in the ' + ERAS[to].name + ' age.' : 'We start again from the beach.') + ' Put the phone down and we rebuild.';
+      return;
+    }
+  }
+  var st = stageOf(S.trouble);
+  if (st > st0) chron(TROUBLE[e][st - 1] + '.');
+  if (st > 0) note = TROUBLE[e][st - 1] + '! ' + ['The people are uneasy.', 'Buildings are burning.', 'The city is emptying fast.'][st - 1] + ' Time off your phone will settle it.';
+  else note = 'A little phone time. The crew noticed, but no harm done yet.';
+}
+
+/* ---------- the watch ---------- */
+function mins(ms) { return ms / 60000 * SPEED; }
+function creditLive(now) {
+  var w = S.watch; if (!w) return;
+  var m = mins(now - w.last); w.last = now;
+  var room = WATCH_MAX - w.done; if (m > room) m = room;
+  build(m); w.done += m;
+  if (w.done >= WATCH_MAX) { S.watch = null; chron('A full 2 hour watch.'); note = 'Two hours! The crew has earned a rest. Start another watch whenever you like.'; }
+}
+var pendingAway = 0;
+function comeBack(now) {
+  var w = S.watch; if (!w) return;
+  var away = mins(now - w.last);
+  if (away < GRACE) { creditLive(now); return; }
+  w.last = now; pendingAway = away; save();
+  var shown = Math.min(away, 24 * 60);
+  document.getElementById('backMsg').textContent = 'This page was out of sight for ' + fmt(shown) + '.';
+  var opts = [[0, 'None. It was locked or put away'], [5, 'About 5 min'], [15, 'About 15 min'], [30, 'About 30 min'], [60, 'An hour or more']];
+  var box = document.getElementById('chips'); box.innerHTML = '';
+  opts.forEach(function (o, i) {
+    if (i > 1 && o[0] > away * 1.6) return;
+    var b = document.createElement('button'); b.textContent = o[1]; if (!o[0]) b.className = 'none';
+    b.onclick = function () { answer(o[0]); };
+    box.appendChild(b);
+  });
+  document.getElementById('back').classList.add('on');
+}
+function answer(phoneMin) {
+  document.getElementById('back').classList.remove('on');
+  var w = S.watch, away = pendingAway; pendingAway = 0;
+  if (w) {
+    phoneMin = Math.min(phoneMin, away);
+    var good = Math.min(away - phoneMin, WATCH_MAX - w.done);
+    build(good); w.done += good;
+    phone(phoneMin);
+    w.last = Date.now();
+    if (!phoneMin && !note) note = 'You were off your phone for ' + fmt(good) + '. Look what we built, Captain.';
+    if (w.done >= WATCH_MAX) { S.watch = null; chron('A full 2 hour watch.'); note = (note ? note + ' ' : '') + 'That was a full 2 hour watch, so the crew is resting. Start another when you like.'; }
+  }
+  save(); ui(true);
+}
+function tick() {
+  if (document.hidden || pendingAway) return;
+  var now = Date.now();
+  if (S.watch) {
+    if (now - S.watch.last > 20000) comeBack(now); // the page was frozen without telling us
+    else creditLive(now);
+  }
+  ui(false);
+}
+document.addEventListener('visibilitychange', function () {
+  var now = Date.now();
+  if (document.hidden) { if (S.watch && !pendingAway) creditLive(now); save(); }
+  else { if (S.watch && !pendingAway) comeBack(now); ui(true); }
+});
+window.addEventListener('pagehide', save);
+
+document.getElementById('main').onclick = function () {
+  var now = Date.now();
+  if (S.watch) { creditLive(now); var d = S.watch ? S.watch.done : 0; S.watch = null; if (!note) note = 'Watch over. ' + (d >= 1 ? fmt(d) + ' off your phone. ' : '') + 'Your phone is yours again, no harm done.'; }
+  else { S.watch = { start: now, last: now, done: 0 }; note = 'The crew is building. Lock the screen or leave me open, and go do your thing.'; }
+  save(); ui(true);
+};
+
+/* ---------- words on screen ---------- */
+var said = '', typing = null;
+function say(t) {
+  if (t === said) return; said = t;
+  var el = document.getElementById('say'), i = 0; clearInterval(typing);
+  typing = setInterval(function () { i += 2; el.textContent = t.slice(0, i); if (i >= t.length) clearInterval(typing); }, 40);
+}
+var lastSave = 0;
+function ui(force) {
+  var e = eraOf(S.min), nx = ERAS[e + 1], st = stageOf(S.trouble);
+  document.body.className = (e === 0 ? 'skin0' : e < 3 ? 'skin1' : 'skin2') + (Q.has('icon') ? ' icon' : '');
+  document.getElementById('eraName').textContent = ERAS[e].name;
+  document.getElementById('year').textContent = 'Year ' + (1 + Math.floor(S.min / 3));
+  var f = nx ? (S.min - ERAS[e].at) / (nx.at - ERAS[e].at) : 1;
+  document.getElementById('prog').style.width = Math.round(f * 100) + '%';
+  document.getElementById('next').textContent = nx ? ERAS[e + 1].name + ' age in ' + fmt(nx.at - S.min) + ' off your phone' : 'The golden age. Keep it flying.';
+  var tr = document.getElementById('trouble'); tr.classList.toggle('on', st > 0);
+  if (st > 0) { document.getElementById('troubleName').textContent = '! ' + TROUBLE[e][st - 1]; document.getElementById('troubleBar').style.width = Math.round(S.trouble / COLLAPSE * 100) + '%'; }
+  var mb = document.getElementById('main'); mb.textContent = S.watch ? "I'm back" : 'Put the phone down'; mb.classList.toggle('stop', !!S.watch);
+  var tag = document.getElementById('watchTag'); tag.classList.toggle('on', !!S.watch);
+  if (S.watch) tag.textContent = 'ON WATCH ' + fmt(S.watch.done);
+  if (force || !said) {
+    var msg = note || (S.watch ? 'The crew is building. Lock the screen or leave me open, and go do your thing.'
+      : st > 0 ? TROUBLE[e][st - 1] + '. Time off your phone will settle it, Captain.'
+      : S.min < 1 ? 'Land ho, Captain! Put the phone down and we will start building.'
+      : 'The crew is ready, Captain. Put the phone down and we build.');
+    note = null; say(msg);
+  } else if (note) { say(note); note = null; }
+  if (Date.now() - lastSave > 5000) { lastSave = Date.now(); save(); }
+}
+
+/* sheets */
+function open(id) { document.getElementById(id).classList.add('on'); }
+Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.onclick = function () { b.closest('.sheet').classList.remove('on'); S.seenHelp = true; save(); }; });
+document.getElementById('bHow').onclick = function () { open('how'); };
+document.getElementById('bLog').onclick = function () {
+  document.getElementById('stats').textContent = 'Off your phone: ' + fmt(S.total) + '. Phone time owned up to: ' + fmt(S.phone) + '. Furthest age: ' + ERAS[S.best].name + '.';
+  var ul = document.getElementById('log'); ul.innerHTML = '';
+  if (!S.log.length) ul.innerHTML = '<li>Nothing yet. History starts when you put the phone down.</li>';
+  S.log.forEach(function (l) { var li = document.createElement('li'); li.textContent = l.s; var sm = document.createElement('small'); sm.textContent = new Date(l.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); li.appendChild(sm); ul.appendChild(li); });
+  open('chron');
+};
+document.getElementById('reset').onclick = function () {
+  if (this.dataset.sure) { try { localStorage.removeItem(KEY); } catch (e) {} S = load(); S.seenHelp = true; save(); delete this.dataset.sure; this.textContent = 'Start over with a new land'; document.getElementById('how').classList.remove('on'); ui(true); }
+  else { this.dataset.sure = 1; this.textContent = 'Tap again to wipe this city for good'; }
+};
+document.getElementById('eraTable').innerHTML = ERAS.map(function (e) { return '<tr><td>' + e.name + '<br><span style="opacity:.75;font-size:12px">' + e.blurb + '</span></td><td>' + (e.at ? fmt(e.at) : 'start') + '</td></tr>'; }).join('');
+
+/* ---------- pixel scene: 180 x 200, drawn small and scaled up sharp ---------- */
+var cv = document.getElementById('c'), g = cv.getContext('2d', { willReadFrequently: true }), W = 180, H = 200, frame = 0;
+var P = { ink: '#1a1c2c', plum: '#5d275d', red: '#b13e53', orange: '#ef7d57', gold: '#ffcd75', lime: '#a7f070', green: '#38b764', teal: '#257179', navy: '#29366f', blue: '#3b5dc9', sky: '#41a6f6', cyan: '#73eff7', white: '#f4f4f4', silver: '#94b0c2', grey: '#566c86', slate: '#333c57', brown: '#6b4a2e', tan: '#b08a57', sand: '#e4cf9a', dbrown: '#3e2a1c', dgreen: '#1e5a3a', brick: '#8a3a2e', pink: '#ff77a8', mag: '#c93bd6' };
+function R(x, y, w, h, c) { g.fillStyle = c; g.fillRect(x | 0, y | 0, w | 0, h | 0); }
+function tri(cx, top, half, c) { for (var i = 0; i <= half; i++) R(cx - i, top + i, i * 2 + (half % 1 ? 0 : 1), 1, c); }
+function rnd(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function grad(y0, y1, a, b) { // ordered dither between two flat colours
+  R(0, y0, W, y1 - y0, a); g.fillStyle = b;
+  for (var y = y0; y < y1; y++) { var t = (y - y0) / (y1 - y0) * 17; for (var x = 0; x < W; x++) if (BAYER[(y & 3) * 4 + (x & 3)] < t - 0.5) g.fillRect(x, y, 1, 1); }
+}
+var SKY = [[P.orange, P.gold], [P.sky, P.cyan], [P.blue, P.sky], [P.blue, P.cyan], [P.grey, P.sand], [P.navy, P.orange], [P.ink, P.plum]];
+var GROUND = [P.sand, P.green, P.green, P.green, P.tan, P.grey, P.slate];
+var BACK_Y = 146, FRONT_Y = 168;
+var ORDER = [5, 9, 2, 11, 0, 7, 3, 10, 6, 1, 8, 4];
+function slotPos(i) { return i < 6 ? { x: 46 + i * 23, y: BACK_Y, back: true } : { x: 34 + (i - 6) * 26, y: FRONT_Y, back: false }; }
+
+function windows(x, y, w, h, on, off, seed) { for (var yy = y; yy < y + h - 2; yy += 4) for (var xx = x; xx < x + w - 1; xx += 3) R(xx, yy, 2, 2, rnd(seed + xx * 7 + yy * 13) > 0.45 ? on : off); }
+function smoke(x, y, c, seed) { for (var k = 0; k < 4; k++) { var a = (frame * 0.5 + k * 3 + seed) % 12; R(x + Math.sin(a * 0.7 + seed) * 2 + a * 0.6, y - a * 2, 2 + (a > 5 ? 1 : 0), 2, c); } }
+function building(era, i, x, base, back) {
+  var v = i % 3, s = rnd(i + era * 17), d = back ? 1 : 0, h, w;
+  if (era === 0) { if (v === 2) return 0; tri(x, base - 11, 9, P.dbrown); tri(x, base - 10, 8, back ? P.brick : P.red); R(x - 1, base - 6, 3, 6, P.dbrown); R(x, base - 14, 1, 4, P.dbrown); return 12; }
+  if (era === 1) { R(x - 7, base - 8, 14, 8, P.brown); for (var l = 0; l < 8; l += 2) R(x - 7, base - 8 + l, 14, 1, P.dbrown); tri(x, base - 15, 8, P.dbrown); R(x - 1, base - 5, 3, 5, P.ink); R(x + 4, base - 17, 2, 5, P.grey); if (!back) smoke(x + 4, base - 18, P.silver, i); return 17; }
+  if (era === 2) {
+    if (i === 2) { R(x - 3, base - 22, 7, 22, P.sand); R(x - 4, base - 6, 9, 6, P.tan); tri(x, base - 26, 4, P.brown); var a = frame * 0.25; for (var q = 0; q < 4; q++) { var an = a + q * Math.PI / 2; for (var r2 = 1; r2 < 10; r2++) R(x + Math.cos(an) * r2, base - 20 + Math.sin(an) * r2, 1, 1, P.dbrown); } R(x - 1, base - 4, 2, 4, P.ink); return 30; }
+    if (i === 9) { R(x - 6, base - 10, 12, 10, P.silver); tri(x, base - 16, 6, P.slate); R(x - 2, base - 22, 4, 12, P.silver); tri(x, base - 27, 2, P.slate); R(x, base - 30, 1, 3, P.gold); R(x - 1, base - 29, 3, 1, P.gold); R(x - 1, base - 5, 2, 5, P.dbrown); return 30; }
+    R(x - 7, base - 9, 14, 9, P.white); R(x - 7, base - 9, 1, 9, P.brown); R(x + 6, base - 9, 1, 9, P.brown); R(x - 7, base - 5, 14, 1, P.brown); tri(x, base - 17, 8, P.gold); R(x - 1, base - 5, 3, 5, P.dbrown); R(x + 3, base - 7, 2, 2, P.navy); return 17;
+  }
+  if (era === 3) {
+    if (i === 2 || i === 4) { h = i === 2 ? 46 : 36; R(x - 6, base - h, 12, h, P.silver); for (var c = -7; c < 7; c += 4) R(x + c, base - h - 3, 2, 3, P.silver); R(x - 6, base - h, 2, h, P.grey); R(x - 1, base - h + 8, 2, 4, P.ink); R(x - 1, base - 6, 3, 6, P.dbrown); R(x, base - h - 11, 1, 8, P.ink); R(x + 1, base - h - 11 + ((frame >> 1) & 1), 5, 3, P.red); return h + 11; }
+    if (i === 9) { R(x - 8, base - 20, 16, 20, P.silver); tri(x, base - 28, 8, P.grey); R(x - 2, base - 16, 4, 6, P.gold); R(x - 2, base - 15, 4, 1, P.red); R(x - 10, base - 34, 4, 34, P.silver); tri(x - 8, base - 38, 2, P.slate); R(x - 1, base - 6, 3, 6, P.dbrown); return 38; }
+    R(x - 7, base - 13, 14, 13, s > 0.5 ? P.silver : P.sand); for (var b2 = 0; b2 < 13; b2 += 3) R(x - 7 + (b2 % 2) * 3, base - 13 + b2, 4, 1, P.grey); tri(x, base - 21, 8, P.red); R(x - 1, base - 5, 3, 5, P.dbrown); R(x + 3, base - 10, 2, 3, P.gold); return 21;
+  }
+  if (era === 4) {
+    if (v === 0) { R(x - 9, base - 16, 18, 16, P.brick); for (var t2 = 0; t2 < 3; t2++) { tri(x - 6 + t2 * 6, base - 20, 3, P.slate); } windows(x - 8, base - 13, 16, 9, P.gold, P.ink, i); R(x + 5, base - 40, 4, 40, P.dbrown); R(x + 5, base - 40, 4, 2, P.ink); smoke(x + 6, base - 42, d ? P.grey : P.slate, i); return 40; }
+    h = 20 + (s * 10 | 0); R(x - 6, base - h, 12, h, v === 1 ? P.brick : P.brown); R(x - 7, base - h - 2, 14, 2, P.slate); windows(x - 5, base - h + 3, 10, h - 8, P.gold, P.ink, i); R(x - 1, base - 5, 3, 5, P.ink); R(x + 2, base - h - 6, 2, 4, P.dbrown); smoke(x + 2, base - h - 8, P.grey, i + 3); return h + 6;
+  }
+  if (era === 5) { h = 44 + (s * 44 | 0) - (back ? 0 : 14); w = 14 + (v * 2); var col = [P.blue, P.teal, P.grey][v]; R(x - w / 2, base - h, w, h, col); R(x - w / 2, base - h, 2, h, P.sky); windows(x - w / 2 + 3, base - h + 3, w - 4, h - 6, P.gold, P.navy, i + (frame >> 5)); R(x - 3, base - h - 4, 6, 4, P.slate); R(x, base - h - 10, 1, 6, P.silver); if ((frame >> 2) & 1) R(x, base - h - 11, 1, 1, P.red); return h + 11; }
+  h = 62 + (s * 58 | 0) - (back ? 0 : 22); w = 12;
+  if (i === 9) { for (var r3 = 0; r3 < 14; r3++) { var hw = Math.round(Math.sqrt(196 - (13 - r3) * (13 - r3))); R(x - hw, base - 14 + r3, hw * 2, 1, r3 % 4 ? P.teal : P.cyan); } R(x - 3, base - 6, 6, 6, P.ink); return 14; }
+  R(x - 6, base - h, w, h, P.navy); R(x - 4, base - h - 8, 8, 8, P.navy); R(x - 2, base - h - 16, 4, 8, P.navy); R(x, base - h - 26, 1, 10, P.silver);
+  var neon = [P.cyan, P.pink, P.lime][v]; R(x - 6, base - h, 1, h, neon); R(x + 5, base - h, 1, h, neon);
+  for (var yy = base - h + 4; yy < base - 4; yy += 6) R(x - 4, yy, 8, 1, rnd(i + yy + (frame >> 4)) > 0.3 ? neon : P.slate);
+  var ry = base - h * 0.6 + Math.sin(frame * 0.2 + i) * 1.5; R(x - 9, ry, 18, 1, neon); R(x - 9, ry + 1, 2, 1, neon); R(x + 7, ry + 1, 2, 1, neon);
+  if ((frame >> 2) & 1) R(x, base - h - 27, 1, 1, P.pink);
+  return h + 27;
+}
+function rubble(x, base) { R(x - 6, base - 3, 12, 3, P.grey); R(x - 4, base - 6, 3, 3, P.slate); R(x + 2, base - 5, 3, 2, P.slate); R(x - 1, base - 8, 1, 5, P.dbrown); }
+function fire(x, y) { var f = frame & 3; R(x - 2, y - 3, 5, 3, P.red); R(x - 1, y - 5 - (f & 1), 3, 3, P.orange); R(x, y - 6 - (f >> 1), 1, 2, P.gold); smoke(x, y - 8, P.ink, x); }
+
+function scene() {
+  var e = eraOf(S.min), nx = ERAS[e + 1], f = nx ? (S.min - ERAS[e].at) / (nx.at - ERAS[e].at) : 1, st = stageOf(S.trouble), i, x;
+  frame++;
+  grad(0, 120, SKY[e][0], SKY[e][1]); R(0, 120, W, 30, SKY[e][1]);
+  // sun, moon, stars
+  if (e < 4) { R(140, 22, 12, 12, e === 0 ? P.white : P.gold); R(138, 24, 16, 8, e === 0 ? P.white : P.gold); }
+  if (e === 5) { R(128, 92, 22, 22, P.gold); }
+  if (e === 6) { for (i = 0; i < 40; i++) if (rnd(i) > 0.3 || (frame >> 3) % 3) R(rnd(i + 50) * W, rnd(i + 90) * 110, 1, 1, i % 5 ? P.silver : P.cyan); R(30, 16, 10, 10, P.sand); R(33, 14, 6, 14, P.sand); R(34, 16, 5, 5, P.plum); }
+  // clouds drift
+  if (e > 0 && e < 6) for (i = 0; i < 3; i++) { x = ((i * 70 + frame * (0.15 + i * 0.05)) % (W + 40)) - 30; var cc = e === 4 ? P.silver : P.white; R(x, 30 + i * 17, 22, 4, cc); R(x + 4, 27 + i * 17, 12, 3, cc); }
+  // far hills, or a far skyline
+  var hill = [P.tan, P.dgreen, P.dgreen, P.dgreen, P.grey, P.slate, P.plum][e];
+  for (x = 0; x < W; x++) { var hh = 14 + Math.sin(x * 0.045 + 1) * 9 + Math.sin(x * 0.11) * 4; if (e >= 5) hh = 10 + (rnd((x / 7 | 0) + e) * 26 | 0); R(x, BACK_Y - 4 - hh, 1, hh + 6, hill); }
+  // the sea and the ship that brought us
+  R(0, BACK_Y - 4, 30, 60, e < 6 ? P.blue : P.navy); for (i = 0; i < 6; i++) R((i * 11 + (frame >> 2)) % 28, BACK_Y + i * 8, 4, 1, e < 6 ? P.cyan : P.blue);
+  if (e < 4) { var by = BACK_Y - 2 + ((frame >> 3) & 1); R(5, by - 4, 18, 4, P.dbrown); R(7, by, 14, 1, P.dbrown); R(13, by - 20, 1, 16, P.dbrown); R(8, by - 18, 5, 10, P.white); R(14, by - 16, 6, 8, P.white); R(13, by - 22, 4, 2, P.red); }
+  else if (e < 6) { R(2, BACK_Y - 4, 24, 5, P.slate); R(6, BACK_Y - 9, 10, 5, P.white); R(9, BACK_Y - 14, 3, 5, P.red); smoke(10, BACK_Y - 16, P.silver, 1); }
+  // ground
+  R(28, BACK_Y, W - 28, H - BACK_Y, GROUND[e]); R(26, BACK_Y, 3, H - BACK_Y, P.sand);
+  for (i = 0; i < 60; i++) R(30 + rnd(i * 3) * 148, BACK_Y + 2 + rnd(i * 5) * 50, 1, 1, e < 4 ? (e === 0 ? P.tan : P.dgreen) : P.slate);
+  if (e === 4) { R(28, BACK_Y - 16, W, 2, P.dbrown); for (x = 30; x < W; x += 14) R(x, BACK_Y - 14, 2, 14, P.dbrown); var tx = (frame * 1.2) % (W + 60) + 10; R(tx - 40, BACK_Y - 21, 10, 5, P.ink); R(tx - 28, BACK_Y - 21, 10, 5, P.red); R(tx - 16, BACK_Y - 23, 12, 7, P.ink); R(tx - 8, BACK_Y - 27, 2, 4, P.ink); smoke(tx - 8, BACK_Y - 28, P.white, 9); }
+  if (e === 6) { R(28, BACK_Y - 30, W, 1, P.cyan); var mx = (frame * 2) % (W + 50); R(mx, BACK_Y - 33, 16, 3, P.white); R(mx + 2, BACK_Y - 32, 12, 1, P.cyan); }
+  // buildings: each plot is rebuilt in the new style as the age goes on
+  var cut = f * 12, ruined = st === 3 ? 4 : st === 2 ? 1 : 0;
+  for (var pass = 0; pass < 2; pass++) for (i = pass ? 6 : 0; i < (pass ? 12 : 6); i++) {
+    var p = slotPos(i), be = ORDER[i] < cut ? e : e - 1;
+    if (pass && i === 6) { // road between the rows
+      R(28, FRONT_Y - 14, W, 7, e < 2 ? P.tan : e < 4 ? P.sand : P.ink); if (e >= 4) for (x = 30; x < W; x += 8) R(x, FRONT_Y - 11, 4, 1, e === 6 ? P.cyan : P.gold);
+      if (e >= 5) for (var c2 = 0; c2 < 3; c2++) { var cx = ((frame * (1 + c2 * 0.4) + c2 * 67) % (W + 20)) + 20; if (e === 5) { R(cx, FRONT_Y - 13, 7, 3, [P.red, P.gold, P.white][c2]); R(cx + 1, FRONT_Y - 15, 4, 2, P.cyan); } }
+    }
+    if (be < 0) continue;
+    if (ruined && ORDER[i] >= 12 - ruined * 2) { rubble(p.x, p.y); if (st >= 2) fire(p.x, p.y - 3); continue; }
+    var top = building(be, i, p.x, p.y, p.back);
+    if (st >= 2 && top && (ORDER[i] + 1) % 4 === 0) fire(p.x + 3, p.y - Math.min(top, 14));
+  }
+  // camp fire, fences, fields, lamps
+  if (e === 0) { R(100, 180, 6, 2, P.dbrown); fire(103, 180); R(60, 186, 8, 3, P.brown); R(130, 184, 5, 5, P.brown); }
+  if (e === 1 || e === 2) { for (x = 36; x < 90; x += 5) { R(x, 184, 1, 5, P.dbrown); } R(36, 186, 55, 1, P.dbrown); for (i = 0; i < 5; i++) R(110, 180 + i * 4, 60, 2, i % 2 ? P.gold : P.lime); }
+  if (e === 3) { for (x = 28; x < W; x += 6) R(x, 190, 4, 3, P.grey); R(28, 193, W, 7, P.grey); }
+  if (e >= 4) { R(28, 186, W, 9, P.ink); for (x = 30; x < W; x += 8) R(x, 190, 4, 1, e === 6 ? P.pink : P.gold); for (x = 40; x < W; x += 34) { R(x, 176, 1, 10, P.ink); R(x - 1, 175, 3, 2, e === 6 ? P.cyan : P.gold); } }
+  if (e === 5) for (i = 0; i < 2; i++) { x = W - ((frame * (1.3 + i) + i * 80) % (W + 20)); R(x, 187 + i * 4, 8, 3, i ? P.sky : P.orange); R(x + 2, 185 + i * 4, 4, 2, P.cyan); }
+  // people
+  var folk = st === 3 ? 2 : 3 + e + Math.round(f * 4);
+  for (i = 0; i < folk; i++) { var dir = i % 2 ? 1 : -1, px = 34 + ((rnd(i * 9) * 140 + dir * frame * (0.2 + rnd(i) * 0.2)) % 140 + 140) % 140, py = 176 + (i % 4) * 5 + (e >= 4 ? -2 : 0); if (e >= 4 && py > 184) py = 181; R(px, py - 4, 2, 3, [P.red, P.blue, P.white, P.gold, P.plum][i % 5]); R(px, py - 6, 2, 2, P.sand); R(px + ((frame >> 1) + i & 1), py - 1, 1, 1, P.ink); }
+  // flying cars
+  if (e === 6) for (i = 0; i < 5; i++) { var fd = i % 2 ? 1 : -1, fx = ((fd * frame * (1.2 + i * 0.35) + i * 53) % (W + 30) + W + 30) % (W + 30) - 15, fy = 40 + i * 14 + Math.round(Math.sin(frame * 0.1 + i)); R(fx, fy, 8, 2, [P.pink, P.cyan, P.gold, P.white, P.lime][i]); R(fx + 2, fy - 1, 4, 1, P.silver); R(fd > 0 ? fx - 3 : fx + 8, fy, 3, 1, P.orange); }
+  if (e === 5) { var ax = (frame * 0.8) % (W + 60) - 20; R(ax, 26, 12, 2, P.white); R(ax + 3, 24, 3, 2, P.white); R(ax - 14, 27, 12, 1, P.silver); }
+  // trouble in the air
+  if (st >= 1) { for (i = 0; i < 5; i++) { x = ((i * 47 + frame * 0.3) % (W + 50)) - 30; R(x, 4 + (i % 2) * 9, 40, 7, P.slate); R(x + 6, 1 + (i % 2) * 9, 22, 4, P.slate); } }
+  if (st >= 2 && e >= 3 && e !== 4) { for (i = 0; i < 3; i++) { R(60 + i * 40, BACK_Y - 60, 1, 8, P.ink); R(61 + i * 40, BACK_Y - 60, 5, 4, P.ink); } }
+  if (st === 3) { g.fillStyle = e < 3 ? P.dgreen : P.lime; for (var y = 40; y < H; y += 2) for (x = (y >> 1 & 1) + ((frame >> 2) & 1); x < W; x += 4) if (rnd(x * 3 + y + (frame >> 3)) > 0.6) g.fillRect(x, y, 1, 1); }
+  depth(e, st);
+}
+/* colour depth stands for time: the oldest age has 4 shades, the next two a small palette, later ages full colour */
+var FOUR = [[42, 42, 28], [106, 90, 42], [190, 160, 96], [240, 228, 190]];
+var EIGHT = ['#000000', '#f4f4f4', '#b13e53', '#ef7d57', '#ffcd75', '#38b764', '#1e5a3a', '#3b5dc9', '#73eff7', '#6b4a2e', '#3e2a1c', '#94b0c2', '#566c86', '#e4cf9a', '#29366f'].map(hex);
+function hex(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+var cache = {};
+function depth(e, st) {
+  var mode = e === 0 ? 0 : e < 3 ? 1 : 2; if (mode === 2 && !st) return;
+  var id = g.getImageData(0, 0, W, H), d = id.data, key0 = mode * 10 + st, c = cache[key0] || (cache[key0] = {});
+  for (var i = 0; i < d.length; i += 4) {
+    var k = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2], o = c[k];
+    if (!o) {
+      var r = d[i], gg = d[i + 1], b = d[i + 2], lum = 0.3 * r + 0.59 * gg + 0.11 * b;
+      if (st) { var m = st * 0.17; r += (lum * 0.9 - r) * m; gg += (lum * 0.9 - gg) * m; b += (lum * 1.05 - b) * m; }
+      if (mode === 0) { var keep = r > 170 && gg < 150; o = keep ? [r, gg, b] : FOUR[lum < 60 ? 0 : lum < 125 ? 1 : lum < 195 ? 2 : 3]; }
+      else if (mode === 1) { var best = 1e9; for (var j = 0; j < EIGHT.length; j++) { var q = EIGHT[j], dd = (q[0] - r) * (q[0] - r) + (q[1] - gg) * (q[1] - gg) + (q[2] - b) * (q[2] - b); if (dd < best) { best = dd; o = q; } } }
+      else o = [r | 0, gg | 0, b | 0];
+      c[k] = o;
+    }
+    d[i] = o[0]; d[i + 1] = o[1]; d[i + 2] = o[2];
+  }
+  g.putImageData(id, 0, 0);
+}
+/* the captain's portrait */
+(function () {
+  var f = document.getElementById('face').getContext('2d'), rows = ['................', '....hhhhhhhh....', '...hhhhhhhhhh...', '..hhhhgghhhhhh..', '.bbbbbbbbbbbbbb.', '...ssssssssss...', '...sswsssswss...', '...sskssssks....', '...ssssssssss...', '...ssmmmmmmss...', '....mmssssmm....', '....mmmmmmmm....', '.....mmmmmm.....', '...cccwwwwccc...', '..ccccwggwcccc..', '..cccccwwccccc..'];
+  var col = { h: P.navy, g: P.gold, b: P.ink, s: '#e8b796', w: P.white, k: P.ink, m: P.brown, c: P.red };
+  rows.forEach(function (r, y) { for (var x = 0; x < 16; x++) if (col[r[x]]) { f.fillStyle = col[r[x]]; f.fillRect(x, y, 1, 1); } });
+})();
+
+if (S.watch && !document.hidden) comeBack(Date.now());
+ui(true); scene();
+setInterval(function () { if (!document.hidden) scene(); }, 125);
+setInterval(tick, 1000);
+if (!S.seenHelp && !Q.has('icon')) open('how');
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>
