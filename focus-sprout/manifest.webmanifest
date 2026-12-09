@@ -1,0 +1,16 @@
+{
+  "name": "Focus Sprout",
+  "short_name": "Sprout",
+  "description": "Pick a focus time and watch a seed grow into a plant. Leave the page and it wilts. Finished plants go in your garden.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1e9da",
+  "theme_color": "#f1e9da",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
