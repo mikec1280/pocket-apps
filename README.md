@@ -6,5 +6,6 @@ Small single-purpose phone web apps, hosted on GitHub Pages.
 |---|---|---|
 | Parking Lot | `parking-lot/` | Park ideas in numbered stalls, then pick one to build this week. |
 | Dayline | `dayline/` | A daily one-line puzzle: drag through every dot without crossing. |
+| Mash-up | `mash-up/` | Deals two random things and gives you 60 seconds to invent something that combines them. Save the good ones. |
 
 Each app is one self-contained `index.html` with a manifest, icons and a small service worker so it can be added to a phone's home screen and works offline. Everything a person saves stays in their own browser (localStorage); there is no server and no accounts.

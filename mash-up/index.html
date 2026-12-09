@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mash-up</title>
+<meta name="description" content="Two random things, 60 seconds. Invent something that mashes them together.">
+<meta name="theme-color" content="#FFB870">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mash-up">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Style: Lemo-Opuscar "Rhythm Game Show". A game-show stage: candy-striped set,
+     thick ink outlines, hard offset shadows, no gradients or blur. Each round gets
+     a new set colour. The host deals two cards, the round clock runs, and a
+     judgement sticker pops when you save. */
+  --ink: #1B1A1F;
+  --cream: #FFF6E3;
+  --white: #FFFFFF;
+  --set: #FFB870;
+  --stripe: #FFA85A;
+  --floor: #E8894A;
+  --yellow: #FFD84D;
+  --pink: #FF5C93;
+  --muted: #5E5A63;
+  --font-display: "Fredoka", "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif;
+  --font-body: "Nunito", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background-color: var(--set);
+  background-image: repeating-linear-gradient(-45deg, var(--set) 0 26px, var(--stripe) 26px 52px);
+  color: var(--ink);
+  font: 16px/1.4 var(--font-body);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color .25s;
+}
+.app {
+  max-width: 480px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(14px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+[hidden] { display: none !important; }
+
+/* top bar */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mark {
+  margin: 0;
+  font: 700 30px/1 var(--font-display);
+  color: var(--yellow);
+  -webkit-text-stroke: 0;
+  paint-order: stroke fill;
+  text-shadow: 3px 3px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink), 0 3px 0 var(--ink), 3px 0 0 var(--ink), 4px 5px 0 var(--ink);
+  letter-spacing: .01em;
+  transform: rotate(-3deg);
+}
+.top-btns { display: flex; gap: 8px; }
+.chip {
+  appearance: none;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--ink);
+  font: 700 14px/1 var(--font-display);
+  padding: 9px 13px;
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+.chip:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.chip b { display: inline-block; min-width: 1.2em; padding: 2px 6px; margin-left: 4px; border-radius: 999px; background: var(--pink); color: var(--white); font-weight: 700; }
+.chip[aria-pressed="false"] { color: var(--muted); }
+
+/* the two cards */
+.deal {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  padding: 6px 4px 0;
+}
+.card { perspective: 900px; aspect-ratio: 3 / 4; }
+.card:nth-child(1) { transform: rotate(-4deg); }
+.card:nth-child(3) { transform: rotate(4deg); }
+.card-in {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform .45s cubic-bezier(.34, 1.56, .64, 1);
+}
+.card.up .card-in { transform: rotateY(180deg); }
+.face {
+  position: absolute;
+  inset: 0;
+  border: 4px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 8px 8px 0 var(--ink);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 10px;
+  text-align: center;
+}
+.back {
+  background-color: var(--pink);
+  background-image: radial-gradient(circle at 50% 50%, rgba(255,255,255,.28) 0 6px, transparent 6.5px);
+  background-size: 22px 22px;
+}
+.back span {
+  font: 700 64px/1 var(--font-display);
+  color: var(--yellow);
+  text-shadow: 3px 3px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink), 5px 6px 0 var(--ink);
+}
+.front { background: var(--cream); transform: rotateY(180deg); justify-content: space-between; }
+.front small {
+  font: 700 12px/1 var(--font-display);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.word {
+  font: 700 30px/1.05 var(--font-display);
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  text-transform: lowercase;
+}
+.front .dot { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--ink); background: var(--set); }
+.plus {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px; height: 52px;
+  margin: -26px 0 0 -26px;
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  background: var(--yellow);
+  box-shadow: 4px 4px 0 var(--ink);
+  display: grid;
+  place-items: center;
+  font: 700 34px/1 var(--font-display);
+  z-index: 2;
+}
+
+/* round clock + status */
+.stage { display: flex; align-items: center; gap: 14px; }
+.clock { position: relative; width: 92px; height: 92px; flex: none; }
+.clock svg { width: 100%; height: 100%; display: block; transform: rotate(-90deg); }
+.clock .bg { fill: var(--cream); stroke: var(--ink); stroke-width: 4; }
+.clock .ring { fill: none; stroke: var(--pink); stroke-width: 12; stroke-linecap: butt; }
+.clock .rim { fill: none; stroke: var(--ink); stroke-width: 3; }
+.clock-num {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  font: 700 32px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.clock.hurry .clock-num { color: #D2264F; }
+.clock.hurry { animation: hop .5s ease-in-out infinite; }
+@keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-5px); } }
+.say {
+  position: relative;
+  flex: 1;
+  margin: 0;
+  padding: 12px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: var(--white);
+  box-shadow: 4px 4px 0 var(--ink);
+  font: 700 16px/1.3 var(--font-body);
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+}
+
+/* answer slip */
+.slip { display: grid; gap: 8px; }
+.slip label { font: 700 14px/1 var(--font-display); letter-spacing: .1em; text-transform: uppercase; }
+.slip textarea {
+  width: 100%;
+  min-height: 108px;
+  field-sizing: content;
+  resize: none;
+  border: 4px solid var(--ink);
+  border-radius: 16px;
+  background: var(--cream);
+  box-shadow: 6px 6px 0 var(--ink);
+  padding: 12px 14px;
+  font: 700 18px/1.35 var(--font-body);
+  color: var(--ink);
+  outline: none;
+}
+.slip textarea::placeholder { color: #9A938A; font-weight: 500; }
+.slip textarea:focus { box-shadow: 6px 6px 0 var(--ink), 0 0 0 3px var(--yellow); }
+
+/* buttons */
+.row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
+.btn {
+  appearance: none;
+  min-height: 56px;
+  border: 4px solid var(--ink);
+  border-radius: 16px;
+  background: var(--cream);
+  color: var(--ink);
+  font: 700 20px/1 var(--font-display);
+  box-shadow: 5px 5px 0 var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.btn:active { transform: translate(5px, 5px); box-shadow: 0 0 0 var(--ink); }
+.btn.lead { background: var(--yellow); }
+.btn.big { min-height: 70px; font-size: 26px; width: 100%; }
+.btn:focus-visible, .chip:focus-visible { outline: 3px solid var(--white); outline-offset: 3px; }
+.hint { margin: 4px 0 0; padding: 12px 16px; text-align: center; font: 700 17px/1.35 var(--font-body); background: var(--white); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 4px 4px 0 var(--ink); }
+
+/* judgement sticker */
+.judge {
+  position: fixed;
+  left: 50%; top: 38%;
+  z-index: 20;
+  pointer-events: none;
+  font: 700 58px/1 var(--font-display);
+  color: var(--yellow);
+  white-space: nowrap;
+  text-shadow: 4px 4px 0 var(--ink), -3px -3px 0 var(--ink), 3px -3px 0 var(--ink), -3px 3px 0 var(--ink), 0 4px 0 var(--ink), 4px 0 0 var(--ink), 7px 8px 0 var(--ink);
+  transform: translate(-50%, -50%) rotate(-8deg) scale(0);
+  opacity: 0;
+}
+.judge.pink { color: var(--pink); }
+.judge.go { animation: stamp 1.3s cubic-bezier(.34, 1.56, .64, 1) forwards; }
+@keyframes stamp {
+  0% { transform: translate(-50%, -50%) rotate(-8deg) scale(0); opacity: 1; }
+  25% { transform: translate(-50%, -50%) rotate(-8deg) scale(1.08); opacity: 1; }
+  35%, 80% { transform: translate(-50%, -50%) rotate(-8deg) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -50%) rotate(-8deg) scale(1.15); opacity: 0; }
+}
+
+/* saved sheet */
+.sheet {
+  position: fixed; inset: 0; z-index: 10;
+  background-color: #6EC6FF;
+  background-image: repeating-linear-gradient(-45deg, #6EC6FF 0 26px, #86D0FF 26px 52px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.sheet .app { gap: 14px; }
+.sheet h2 { margin: 0; font: 700 26px/1.1 var(--font-display); }
+.empty { margin: 30px 0; text-align: center; font: 700 17px/1.4 var(--font-body); }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.item {
+  position: relative;
+  background: var(--cream);
+  border: 4px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 6px 6px 0 var(--ink);
+  padding: 12px 14px 12px;
+}
+.item:nth-child(odd) { transform: rotate(-.8deg); }
+.item:nth-child(even) { transform: rotate(.8deg); }
+.pair { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.tag {
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font: 700 14px/1.2 var(--font-display);
+  background: var(--yellow);
+  text-transform: lowercase;
+}
+.tag + .tag { background: var(--pink); color: var(--white); }
+.pair i { font: 700 18px/1 var(--font-display); font-style: normal; }
+.idea { margin: 0; font: 700 17px/1.35 var(--font-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.meta { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; color: var(--muted); font-size: 13px; font-weight: 700; }
+.meta button { appearance: none; border: 0; background: none; color: var(--muted); font: 700 13px/1 var(--font-body); padding: 8px 0 8px 12px; text-decoration: underline; cursor: pointer; }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 30;
+  transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px;
+  background: var(--ink); color: var(--white);
+  border-radius: 14px;
+  padding: 10px 14px;
+  font: 700 15px/1.2 var(--font-body);
+  max-width: calc(100% - 36px);
+}
+.toast button { appearance: none; border: 0; background: var(--yellow); color: var(--ink); border-radius: 10px; padding: 7px 10px; font: 700 14px/1 var(--font-display); cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  .card-in { transition: none; }
+  .clock.hurry { animation: none; }
+  .judge.go { animation-duration: .01s; animation-delay: 0s; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="main">
+  <header class="top">
+    <h1 class="mark">Mash-up!</h1>
+    <div class="top-btns">
+      <button class="chip" id="soundBtn" type="button" aria-pressed="true">Sound on</button>
+      <button class="chip" id="savedBtn" type="button">Saved<b id="savedCount">0</b></button>
+    </div>
+  </header>
+
+  <section class="deal" aria-label="Your two things">
+    <div class="card" id="cardA"><div class="card-in">
+      <div class="face back"><span>?</span></div>
+      <div class="face front"><small>Thing 1</small><div class="word" id="wordA"></div><span class="dot"></span></div>
+    </div></div>
+    <div class="plus" aria-hidden="true">+</div>
+    <div class="card" id="cardB"><div class="card-in">
+      <div class="face back"><span>?</span></div>
+      <div class="face front"><small>Thing 2</small><div class="word" id="wordB"></div><span class="dot"></span></div>
+    </div></div>
+  </section>
+
+  <!-- before a round -->
+  <div id="readyView" class="slip">
+    <p class="hint">Two random things. One minute.<br>Invent something that's both.</p>
+    <button class="btn lead big" id="dealBtn" type="button">Deal me two</button>
+  </div>
+
+  <!-- during a round -->
+  <div id="roundView" hidden>
+    <div class="slip">
+      <div class="stage">
+        <div class="clock" id="clock" role="timer" aria-live="off">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="bg" cx="50" cy="50" r="46"></circle>
+            <circle class="ring" id="ring" cx="50" cy="50" r="38"></circle>
+            <circle class="rim" cx="50" cy="50" r="32"></circle>
+          </svg>
+          <div class="clock-num" id="clockNum">60</div>
+        </div>
+        <p class="say" id="say" aria-live="polite">Go! What would you get if you mashed these two together?</p>
+      </div>
+      <label for="idea">Your invention</label>
+      <textarea id="idea" maxlength="400" placeholder="Give it a name and say what it does…"></textarea>
+      <div class="row">
+        <button class="btn lead" id="saveBtn" type="button">Save it</button>
+        <button class="btn" id="skipBtn" type="button">New pair</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="app">
+    <header class="top">
+      <h2 id="sheetTitle">Your inventions</h2>
+      <button class="chip" id="closeBtn" type="button">Back</button>
+    </header>
+    <p class="empty" id="empty">Nothing saved yet. Deal a pair and save the good ones here.</p>
+    <ul class="list" id="list"></ul>
+  </div>
+</div>
+
+<div class="judge" id="judge" aria-hidden="true"></div>
+<div class="toast" id="toast" hidden role="status"><span id="toastText"></span><button id="toastBtn" type="button" hidden>Undo</button></div>
+
+<script>
+var LS_KEY = 'mash-up-v1';
+var ROUND_MS = 60000;
+var WORDS = [
+  'umbrella','barbershop','toaster','lighthouse','skateboard','library','cactus','submarine','pillow','volcano',
+  'bicycle','bakery','jellyfish','elevator','backpack','dentist','hammock','tornado','violin','laundromat',
+  'treehouse','penguin','vending machine','sandwich','telescope','parking meter','bubble wrap','ferris wheel','mailbox','yoga mat',
+  'raincoat','fire truck','snow globe','museum','kite','alarm clock','taco','greenhouse','robot','campfire',
+  'shopping cart','bathtub','drone','lemonade stand','piano','hot air balloon','fridge','wedding','garden hose','escalator',
+  'sock','marching band','food truck','sunscreen','doorbell','octopus','bowling alley','spaceship','hairdryer','farmers market',
+  'trampoline','clock tower','sushi','sticky note','canoe','karaoke','helmet','post office','paintbrush','waterfall',
+  'goldfish','gym','tent','lawn mower','pizza','birthday cake','hospital','scarf','subway','rubber duck',
+  'zoo','stapler','castle','headphones','popcorn','airport','beehive','surfboard','chalkboard','coffee mug',
+  'sloth','grocery store','windmill','bookshelf','fortune cookie','car wash','mirror','circus','flashlight','phone booth',
+  'cereal','pirate ship','ladder','movie theater','compass','ice cream truck','yo-yo','hotel','map','teapot',
+  'giraffe','school bus','puzzle','fountain','typewriter','dog park','blanket','train station','candle','roller coaster',
+  'shoelace','piggy bank','parachute','classroom','wheelbarrow','fireworks','sandbox','tuxedo','juice box','observatory',
+  'crayon','hourglass','tractor','aquarium','calendar','wallet','snowman','barcode','soap','dinosaur',
+  'traffic light','shower','bridge','chess set','balloon','gas station','pajamas','magnet','haunted house','bus stop',
+  'mattress','firefly','cookbook','scooter','tow truck','paper plane','gumball machine','ski lift','waffle','pharmacy',
+  'mailman','dishwasher','pinball','sunflower','flip-flops','lunchbox','highway','chimney','accordion','turtle',
+  'pocket watch','hiking boot','bank','ketchup','space station','garage sale','mop','harbor','tooth fairy','spatula'
+];
+var SETS = [
+  { set: '#FFB870', stripe: '#FFA85A' }, // tangerine
+  { set: '#4FD1BE', stripe: '#66DAC9' }, // teal
+  { set: '#FF9EC2', stripe: '#FFB1CE' }, // pink
+  { set: '#6EC6FF', stripe: '#86D0FF' }, // sky
+  { set: '#B8E35A', stripe: '#C6EA72' }, // lime
+  { set: '#FFD84D', stripe: '#FFE272' }, // lemon
+  { set: '#B49CFF', stripe: '#C3AFFF' }  // lilac
+];
+var GO_LINES = [
+  'Go! What would you get if you mashed these two together?',
+  'Go! Name it first. The rest follows.',
+  'Go! Silly counts. Silly is the point.',
+  'Go! Who would buy it, and why?',
+  'Go! Make it a shop, a gadget, a game, anything.'
+];
+var JUDGE_WORDS = ['Genius!', 'Patented!', 'Brilliant!', 'Love it!', 'Weird! Good!', 'Nailed it!'];
+
+function $(id) { return document.getElementById(id); }
+
+var store = load();
+function load() {
+  var s = null;
+  try { s = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) { /* storage may be missing */ }
+  if (!s || s.v !== 1) s = { v: 1, saved: [], recent: [], round: null, sound: true, set: 0 };
+  if (!Array.isArray(s.saved)) s.saved = [];
+  if (!Array.isArray(s.recent)) s.recent = [];
+  return s;
+}
+function persist() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(store)); } catch (e) { /* same */ }
+}
+
+/* ---------- sound (tiny beeps, made in code) ---------- */
+var actx = null;
+function beep(freq, dur, when) {
+  if (!store.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    var t = actx.currentTime + (when || 0);
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'square';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) { /* no audio, no problem */ }
+}
+function buzz(ms) { if (store.sound && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
+
+/* ---------- set colour ---------- */
+function applySet(i) {
+  var s = SETS[i % SETS.length];
+  var r = document.documentElement.style;
+  r.setProperty('--set', s.set);
+  r.setProperty('--stripe', s.stripe);
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', s.set);
+}
+
+/* ---------- dealing ---------- */
+function pick(exclude) {
+  var pool = WORDS.filter(function (w) { return exclude.indexOf(w) < 0 && store.recent.indexOf(w) < 0; });
+  if (pool.length < 2) { store.recent = []; pool = WORDS.filter(function (w) { return exclude.indexOf(w) < 0; }); }
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function deal() {
+  var a = pick([]);
+  var b = pick([a]);
+  store.recent = store.recent.concat([a, b]).slice(-60);
+  var next = store.set;
+  while (next === store.set) next = Math.floor(Math.random() * SETS.length);
+  store.set = next;
+  store.round = { a: a, b: b, start: Date.now(), draft: '', line: Math.floor(Math.random() * GO_LINES.length), ended: false };
+  persist();
+  $('idea').value = '';
+  flipDown();
+  setTimeout(function () { showRound(true); }, 180);
+  beep(523, 0.08); beep(784, 0.12, 0.1);
+}
+function fitWord(el, text) {
+  el.textContent = text;
+  var longest = text.split(' ').reduce(function (m, w) { return Math.max(m, w.length); }, 0);
+  var size = longest > 11 ? 20 : longest > 9 ? 22 : longest > 7 ? 25 : longest > 5 ? 28 : 32;
+  el.style.fontSize = size + 'px';
+}
+function flipDown() { $('cardA').classList.remove('up'); $('cardB').classList.remove('up'); }
+function flipUp(stagger) {
+  setTimeout(function () { $('cardA').classList.add('up'); }, stagger ? 60 : 0);
+  setTimeout(function () { $('cardB').classList.add('up'); }, stagger ? 260 : 0);
+}
+
+/* ---------- views ---------- */
+function showReady() {
+  store.round = null; persist();
+  flipDown();
+  $('readyView').hidden = false;
+  $('roundView').hidden = true;
+  stopTick();
+}
+function showRound(animate) {
+  var r = store.round;
+  if (!r) return showReady();
+  applySet(store.set);
+  fitWord($('wordA'), r.a);
+  fitWord($('wordB'), r.b);
+  $('readyView').hidden = true;
+  $('roundView').hidden = false;
+  if (!animate) $('idea').value = r.draft || '';
+  grow();
+  flipUp(animate);
+  $('say').textContent = GO_LINES[r.line % GO_LINES.length];
+  lastSec = null;
+  startTick();
+}
+
+/* ---------- the round clock ---------- */
+var RING_LEN = 2 * Math.PI * 38;
+var tickId = null, lastSec = null;
+function startTick() { stopTick(); tick(); tickId = setInterval(tick, 200); }
+function stopTick() { if (tickId) clearInterval(tickId); tickId = null; }
+function tick() {
+  var r = store.round;
+  if (!r) return stopTick();
+  var left = Math.max(0, ROUND_MS - (Date.now() - r.start));
+  var sec = Math.ceil(left / 1000);
+  var ring = $('ring');
+  ring.setAttribute('stroke-dasharray', RING_LEN.toFixed(2) + ' ' + RING_LEN.toFixed(2));
+  ring.setAttribute('stroke-dashoffset', (RING_LEN * (1 - left / ROUND_MS)).toFixed(2));
+  $('clockNum').textContent = sec;
+  $('clock').classList.toggle('hurry', sec <= 10 && sec > 0);
+  if (lastSec !== null && sec !== lastSec && sec <= 5 && sec > 0) beep(880, 0.06);
+  if (left <= 0) {
+    stopTick();
+    if (!r.ended) {
+      r.ended = true; persist();
+      if (lastSec !== null) { judge("Time!", true); beep(392, 0.18); beep(262, 0.3, 0.18); buzz([80, 60, 160]); }
+    }
+    $('say').textContent = "Time's up! Save it if it's good, or deal a new pair.";
+  }
+  lastSec = sec;
+}
+
+/* ---------- saving ---------- */
+function judge(word, pink) {
+  var j = $('judge');
+  j.textContent = word;
+  j.classList.toggle('pink', !!pink);
+  j.classList.remove('go'); void j.offsetWidth; j.classList.add('go');
+}
+function save() {
+  var r = store.round;
+  var text = $('idea').value.trim();
+  if (!r) return;
+  if (!text) {
+    $('say').textContent = 'Type your invention first, even a name is enough.';
+    $('idea').focus();
+    return;
+  }
+  store.saved.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), a: r.a, b: r.b, text: text, at: Date.now() });
+  persist();
+  $('idea').blur();
+  judge(JUDGE_WORDS[Math.floor(Math.random() * JUDGE_WORDS.length)]);
+  beep(659, 0.08); beep(784, 0.08, 0.09); beep(1047, 0.18, 0.18);
+  buzz(40);
+  updateCount();
+  showReady();
+}
+
+/* ---------- saved list ---------- */
+function updateCount() { $('savedCount').textContent = store.saved.length; }
+function fmtDate(ms) {
+  var d = new Date(ms);
+  try { return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }); }
+  catch (e) { return d.toDateString(); }
+}
+function renderList() {
+  var ul = $('list');
+  ul.textContent = '';
+  $('empty').hidden = store.saved.length > 0;
+  store.saved.forEach(function (it) {
+    var li = document.createElement('li');
+    li.className = 'item';
+    var pair = document.createElement('div'); pair.className = 'pair';
+    var ta = document.createElement('span'); ta.className = 'tag'; ta.textContent = it.a;
+    var plus = document.createElement('i'); plus.textContent = '+';
+    var tb = document.createElement('span'); tb.className = 'tag'; tb.textContent = it.b;
+    pair.appendChild(ta); pair.appendChild(plus); pair.appendChild(tb);
+    var p = document.createElement('p'); p.className = 'idea'; p.textContent = it.text;
+    var meta = document.createElement('div'); meta.className = 'meta';
+    var when = document.createElement('span'); when.textContent = fmtDate(it.at);
+    var del = document.createElement('button'); del.type = 'button'; del.textContent = 'Remove';
+    del.addEventListener('click', function () { removeItem(it.id); });
+    meta.appendChild(when); meta.appendChild(del);
+    li.appendChild(pair); li.appendChild(p); li.appendChild(meta);
+    ul.appendChild(li);
+  });
+}
+var undoItem = null, toastTimer = null;
+function removeItem(id) {
+  var i = store.saved.findIndex(function (x) { return x.id === id; });
+  if (i < 0) return;
+  undoItem = { item: store.saved[i], index: i };
+  store.saved.splice(i, 1);
+  persist(); renderList(); updateCount();
+  toast('Removed.', true);
+}
+function toast(msg, withUndo) {
+  $('toastText').textContent = msg;
+  $('toastBtn').hidden = !withUndo;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { $('toast').hidden = true; undoItem = null; }, 4500);
+}
+$('toastBtn').addEventListener('click', function () {
+  if (undoItem) {
+    store.saved.splice(undoItem.index, 0, undoItem.item);
+    undoItem = null; persist(); renderList(); updateCount();
+  }
+  $('toast').hidden = true;
+});
+
+function openSheet() { renderList(); $('sheet').hidden = false; $('sheet').scrollTop = 0; }
+function closeSheet() { $('sheet').hidden = true; $('toast').hidden = true; }
+
+/* ---------- wiring ---------- */
+$('dealBtn').addEventListener('click', deal);
+$('skipBtn').addEventListener('click', deal);
+$('saveBtn').addEventListener('click', save);
+$('savedBtn').addEventListener('click', openSheet);
+$('closeBtn').addEventListener('click', closeSheet);
+function grow() { var t = $('idea'); t.style.height = 'auto'; t.style.height = Math.max(108, t.scrollHeight + 8) + 'px'; }
+$('idea').addEventListener('input', function () {
+  grow();
+  if (store.round) { store.round.draft = this.value; persist(); }
+});
+function paintSound() {
+  $('soundBtn').setAttribute('aria-pressed', store.sound ? 'true' : 'false');
+  $('soundBtn').textContent = store.sound ? 'Sound on' : 'Sound off';
+}
+$('soundBtn').addEventListener('click', function () { store.sound = !store.sound; persist(); paintSound(); if (store.sound) beep(660, 0.08); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
+document.addEventListener('visibilitychange', function () { if (!document.hidden && store.round) tick(); });
+
+paintSound();
+updateCount();
+applySet(store.set || 0);
+if (store.round) showRound(false); else showReady();
+if (document.fonts) { if (document.fonts.ready) document.fonts.ready.then(grow); if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', grow); }
+window.addEventListener('load', grow);
+window.addEventListener('resize', grow);
+
+if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+</script>
+</body>
+</html>
