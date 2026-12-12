@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Porch Lights</title>
+<meta name="description" content="A quiet street at dusk. Each house is someone you care about, and its porch light dims until you reach out.">
+<meta name="theme-color" content="#1A083D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Porch Lights">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Style: Lemo-Opuscar "Silhouette Rhythm". Pure near-black silhouettes on a
+     warm sunset sky, a still pond below as the second canvas. The sky is the
+     clock: the more porch lights are on, the higher and warmer the sun. */
+  --figure: #090307;
+  --cream: #FFF6DC;
+  --cream-dim: rgba(255,246,220,.66);
+  --gold: #FFB347;
+  --coral: #FC4D2B;
+  --magenta: #E0245C;
+  --violet: #380A52;
+  --deep: #1A083D;
+  --sheet: #170a24;
+  --title: "Anton", Impact, "Arial Narrow", sans-serif;
+  --body: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--deep); overflow: hidden; }
+body {
+  color: var(--cream);
+  font: 500 20px/1.3 var(--body);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  user-select: none; -webkit-user-select: none;
+}
+[hidden] { display: none !important; }
+canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#street {
+  position: fixed; inset: 0; overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x;
+}
+#street::-webkit-scrollbar { display: none; }
+#spacer { height: 100%; }
+
+header {
+  position: fixed; left: 0; right: 0; top: 0;
+  padding: calc(env(safe-area-inset-top) + 18px) 22px 0;
+  pointer-events: none;
+}
+h1 { margin: 0; font: 400 34px/1 var(--title); letter-spacing: .04em; text-transform: uppercase; }
+#summary { margin-top: 6px; font-size: 19px; color: var(--cream-dim); }
+#about {
+  position: absolute; right: 16px; top: calc(env(safe-area-inset-top) + 16px);
+  width: 38px; height: 38px; border-radius: 50%; pointer-events: auto;
+  border: 1.5px solid rgba(255,246,220,.55); background: rgba(9,3,7,.18);
+  color: var(--cream); font: 600 20px/1 var(--body); cursor: pointer;
+}
+
+footer {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  padding: 0 22px calc(env(safe-area-inset-bottom) + 20px);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  pointer-events: none;
+}
+#hint { font-size: 17px; color: var(--cream-dim); }
+.btn {
+  pointer-events: auto; cursor: pointer; border: 0; text-decoration: none; text-align: center;
+  font: 600 20px/1 var(--body); letter-spacing: .02em;
+  padding: 14px 20px; border-radius: 999px;
+}
+.btn.gold { background: var(--gold); color: var(--figure); }
+.btn.line { background: transparent; color: var(--cream); border: 1.5px solid rgba(255,246,220,.5); }
+.btn.quiet { background: transparent; color: var(--cream-dim); padding: 10px 6px; font-weight: 500; }
+.btn:active { transform: scale(.97); }
+
+/* bottom sheet */
+#veil { position: fixed; inset: 0; background: rgba(9,3,7,.5); opacity: 0; transition: opacity .25s; }
+#veil.on { opacity: 1; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; max-height: 88vh; overflow-y: auto;
+  background: var(--sheet); border-radius: 22px 22px 0 0;
+  padding: 22px 22px calc(env(safe-area-inset-bottom) + 22px);
+  transform: translateY(105%); transition: transform .3s cubic-bezier(.2,.9,.3,1.1);
+  box-shadow: 0 -10px 40px rgba(0,0,0,.4);
+}
+.sheet.on { transform: none; }
+.sheet h2 { margin: 0 0 4px; font: 400 32px/1.05 var(--title); letter-spacing: .03em; text-transform: uppercase; }
+.sheet p { margin: 6px 0; color: var(--cream-dim); }
+.sheet .stack { display: grid; gap: 10px; margin-top: 18px; }
+.sheet .row { display: flex; justify-content: space-between; margin-top: 8px; }
+.meter { height: 8px; border-radius: 4px; background: rgba(255,246,220,.12); margin: 12px 0 4px; overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--coral), var(--gold), var(--cream)); }
+label.f { display: block; margin-top: 16px; font-size: 17px; color: var(--cream-dim); }
+input.f {
+  display: block; width: 100%; margin-top: 6px; padding: 12px 14px; border-radius: 12px;
+  border: 1.5px solid rgba(255,246,220,.25); background: rgba(255,246,220,.06);
+  color: var(--cream); font: 500 21px var(--body); outline: none; user-select: text; -webkit-user-select: text;
+}
+input.f:focus { border-color: var(--gold); }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+.seg button {
+  padding: 10px 4px; border-radius: 12px; cursor: pointer;
+  border: 1.5px solid rgba(255,246,220,.25); background: transparent; color: var(--cream);
+  font: 600 18px/1.1 var(--body);
+}
+.seg button small { display: block; font-weight: 400; font-size: 14px; color: var(--cream-dim); margin-top: 2px; }
+.seg button.on { background: var(--gold); border-color: var(--gold); color: var(--figure); }
+.seg button.on small { color: rgba(9,3,7,.7); }
+
+#toast {
+  position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 96px); transform: translate(-50%, -10px);
+  background: var(--figure); color: var(--cream); padding: 10px 18px; border-radius: 999px;
+  font-size: 19px; opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; white-space: nowrap;
+}
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="street"><div id="spacer"></div></div>
+
+<header>
+  <h1>Porch Lights</h1>
+  <div id="summary"></div>
+  <button id="about" aria-label="How it works">?</button>
+</header>
+
+<footer>
+  <span id="hint"></span>
+  <button class="btn gold" id="addBtn">+ Add a house</button>
+</footer>
+
+<div id="veil" hidden></div>
+
+<section class="sheet" id="houseSheet" hidden>
+  <h2 id="hsName"></h2>
+  <p id="hsStatus"></p>
+  <div class="meter"><i id="hsMeter"></i></div>
+  <p id="hsMeta"></p>
+  <div class="stack">
+    <a class="btn gold" id="hsText" href="sms:"></a>
+    <button class="btn line" id="hsOther">I reached out another way</button>
+  </div>
+  <div class="row">
+    <button class="btn quiet" id="hsEdit">Edit house</button>
+    <button class="btn quiet" id="hsRemove">Move out</button>
+  </div>
+</section>
+
+<section class="sheet" id="formSheet" hidden>
+  <h2 id="fsTitle">Build a house</h2>
+  <p>For someone you care about.</p>
+  <label class="f">Their name
+    <input class="f" id="fName" maxlength="24" autocomplete="off" placeholder="Abuela, Sam, the old crew…">
+  </label>
+  <label class="f">Phone number (optional, for texting)
+    <input class="f" id="fPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="555 123 4567">
+  </label>
+  <label class="f">How often do you want to reach out?</label>
+  <div class="seg" id="fCadence">
+    <button data-v="week">Weekly<small>every 7 days</small></button>
+    <button data-v="month">Monthly<small>every 30 days</small></button>
+    <button data-v="sometimes">Now and then<small>every 2 months</small></button>
+  </div>
+  <div id="fLastWrap">
+    <label class="f">When did you last talk?</label>
+    <div class="seg" id="fLast">
+      <button data-v="0">Recently</button>
+      <button data-v="21">A few weeks ago</button>
+      <button data-v="120">Ages ago</button>
+    </div>
+  </div>
+  <div class="stack">
+    <button class="btn gold" id="fSave">Build the house</button>
+    <button class="btn quiet" id="fCancel">Never mind</button>
+  </div>
+</section>
+
+<section class="sheet" id="aboutSheet" hidden>
+  <h2>How it works</h2>
+  <p>Every house on this street is someone you care about.</p>
+  <p>Their porch light slowly dims the longer it's been since you reached out. Let it go too long and the house starts to lean and gather leaves.</p>
+  <p>Tap a house to send them a text. When you come back, their light comes on again.</p>
+  <p>Light up the whole street and the fireflies come out.</p>
+  <p>Everything stays on this phone. No accounts.</p>
+  <div class="stack"><button class="btn gold" id="aboutClose">Got it</button></div>
+</section>
+
+<div id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'porch-lights-v1';
+  var DAY = 864e5;
+  var CADENCE = { week: 7, month: 30, sometimes: 60 };
+  var CADENCE_LABEL = { week: 'Weekly', month: 'Monthly', sometimes: 'Now and then' };
+  var params = new URLSearchParams(location.search);
+  var OFFSET = (+params.get('days') || 0) * DAY; // testing: pretend time has passed
+  function now() { return Date.now() + OFFSET; }
+
+  // ---------- data ----------
+  var state = load();
+  function load() {
+    try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.houses)) return s; } catch (e) {}
+    return { houses: [] };
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4); }
+
+  // How far along the cadence they are: 0 = just talked, 1 = due today.
+  function due(h) { return (now() - h.last) / (CADENCE[h.cadence] * DAY); }
+  function brightnessOf(f) {
+    if (f <= 0.5) return 1;
+    if (f >= 1.5) return 0.04;
+    return 1 - (f - 0.5) * 0.96;
+  }
+  function statusOf(f) {
+    if (f < 0.5) return 'Glowing';
+    if (f < 1) return 'Warm';
+    if (f < 1.25) return 'Dimming';
+    if (f < 1.5) return 'Flickering';
+    return 'Dark';
+  }
+  function isLit(h) { return due(h) < 0.75; }
+  function ago(ts) {
+    var d = Math.floor((now() - ts) / DAY);
+    if (d <= 0) return 'today';
+    if (d === 1) return 'yesterday';
+    if (d < 14) return d + ' days ago';
+    if (d < 60) return Math.round(d / 7) + ' weeks ago';
+    return Math.round(d / 30) + ' months ago';
+  }
+
+  // ---------- seeded shapes ----------
+  function rng(seed) {
+    var s = 0; for (var i = 0; i < seed.length; i++) s = (s * 31 + seed.charCodeAt(i)) >>> 0;
+    return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  }
+  // Build one house's silhouette parts in local coords: base centre at (0,0), up is negative y.
+  function design(h) {
+    var r = rng(h.id), type = h.shape % 6;
+    var w = 78 + r() * 22, bh = 48 + r() * 18, rh = 26 + r() * 16;
+    var d = { w: w, body: [], extra: [], windows: [], door: null, lamp: null, roofTop: 0 };
+    var L = -w / 2, R = w / 2;
+    function rect(x, y, ww, hh) { return [[x, y], [x + ww, y], [x + ww, y + hh], [x, y + hh]]; }
+    if (type === 0) { // gable with chimney
+      d.body = [[L, 0], [L, -bh], [L - 6, -bh], [0, -bh - rh], [R + 6, -bh], [R, -bh], [R, 0]];
+      d.extra.push(rect(R * 0.35, -bh - rh * 0.85, 10, rh * 0.6));
+      d.roofTop = -bh - rh;
+    } else if (type === 1) { // tall two-storey, steep roof
+      w *= 0.8; L = -w / 2; R = w / 2; bh += 34; rh += 10;
+      d.body = [[L, 0], [L, -bh], [L - 5, -bh], [0, -bh - rh], [R + 5, -bh], [R, -bh], [R, 0]];
+      d.roofTop = -bh - rh;
+    } else if (type === 2) { // flat-roof modern with overhang
+      bh += 14;
+      d.body = [[L, 0], [L, -bh], [L - 10, -bh], [L - 10, -bh - 7], [R + 4, -bh - 7], [R + 4, -bh], [R, -bh], [R, 0]];
+      d.extra.push(rect(L + 6, -bh - 18, w * 0.4, 11));
+      d.roofTop = -bh - 18;
+    } else if (type === 3) { // cottage: hip roof and dormer
+      w += 10; L = -w / 2; R = w / 2; bh -= 8;
+      d.body = [[L, 0], [L, -bh], [L - 6, -bh], [L + 16, -bh - rh], [R - 16, -bh - rh], [R + 6, -bh], [R, -bh], [R, 0]];
+      d.extra.push([[-12, -bh - rh + 2], [-12, -bh - rh - 10], [-16, -bh - rh - 10], [0, -bh - rh - 22], [16, -bh - rh - 10], [12, -bh - rh - 10], [12, -bh - rh + 2]]);
+      d.roofTop = -bh - rh - 22;
+      d.windows.push([-6, -bh - rh - 8, 12, 9]);
+    } else if (type === 4) { // A-frame
+      var ah = bh + rh + 12;
+      d.body = [[L - 8, 0], [0, -ah], [R + 8, 0]];
+      d.roofTop = -ah;
+      bh = ah * 0.42;
+    } else { // saltbox
+      d.body = [[L, 0], [L, -bh * 0.75], [L - 6, -bh * 0.75], [w * 0.15, -bh - rh], [R + 5, -bh - rh * 0.55], [R, -bh - rh * 0.55], [R, 0]];
+      d.extra.push(rect(-w * 0.15, -bh - rh * 0.9, 9, rh * 0.5));
+      d.roofTop = -bh - rh;
+    }
+    d.w = w;
+    // door + porch on a seeded side
+    var side = r() < 0.5 ? -1 : 1;
+    var dx = side * w * 0.2 - 8;
+    if (type === 4) dx = -8;
+    d.door = [dx, -28, 16, 28];
+    var lx = type === 4 ? dx + 22 : dx + (side < 0 ? 24 : -8);
+    d.lamp = [lx, -27];
+    // porch roof
+    d.extra.push(rect(Math.min(dx, lx) - 8, -36, Math.abs(lx - dx) + 30, 4));
+    // windows
+    var wy = type === 4 ? -bh - 6 : -Math.min(bh - 10, 44);
+    if (type === 4) d.windows.push([-9, wy - 10, 18, 16]);
+    else {
+      var wx = -side * w * 0.22 - 9;
+      d.windows.push([wx, wy, 18, 15]);
+      if (type === 1) { d.windows.push([-9, -bh + 12, 18, 15]); }
+      if (type === 2) { d.windows.push([wx + side * 26, wy, 18, 15]); }
+    }
+    // leaf spots on the ground and roof
+    d.leaves = [];
+    for (var i = 0; i < 16; i++) {
+      // heaped against the walls, outside the house so they read against the light
+      var sd = i % 2 ? 1 : -1, out = r() * 26, hgt = Math.max(0, 14 - out * 0.5) * r();
+      d.leaves.push({ x: sd * (w / 2 + 3 + out), y: -hgt, a: r() * 6.28, s: 0.8 + r() * 0.6 });
+    }
+    d.lean = r() < 0.5 ? -1 : 1;
+    return d;
+  }
+
+  // ---------- canvas ----------
+  var cv = document.getElementById('scene'), ctx = cv.getContext('2d');
+  var street = document.getElementById('street'), spacer = document.getElementById('spacer');
+  var W = 0, H = 0, DPR = 1, GY = 0;
+  var SLOT = 150, PAD = 30, HS = 1.22;
+  var fireflies = [], falling = [], blown = [];
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 3);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    GY = Math.round(H * 0.58);
+    layout();
+  }
+  function streetWidth() { return Math.max(W, PAD * 2 + (state.houses.length + 1) * SLOT); }
+  function houseX(i) {
+    var total = (state.houses.length + 1) * SLOT, sw = streetWidth();
+    return (sw - total) / 2 + SLOT * i + SLOT / 2;
+  }
+  function layout() { spacer.style.width = streetWidth() + 'px'; }
+
+  function hex(c) { if (c[0] !== '#') return c.match(/[\d.]+/g).map(Number); return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; }
+  function mix(a, b, t) { a = hex(a); b = hex(b); return 'rgb(' + [0, 1, 2].map(function (i) { return Math.round(a[i] + (b[i] - a[i]) * t); }).join(',') + ')'; }
+  function mixA(a, b, t, al) { return mix(a, b, t).replace('rgb', 'rgba').replace(')', ',' + al + ')'); }
+
+  // sky stops, dark street -> bright street
+  var SKY_DARK = ['#1A083D', '#380A52', '#8A1858', '#E0245C', '#F2603F'];
+  var SKY_LIT = ['#A8173E', '#E0245C', '#FC4D2B', '#FFB347', '#FFD98A'];
+  var FIG = '#090307';
+
+  var skyP = -1; // animated street brightness
+
+  function draw(t) {
+    var houses = state.houses;
+    var target = houses.length ? houses.reduce(function (s, h) { return s + h._b; }, 0) / houses.length : 0.55;
+    skyP = skyP < 0 ? target : skyP + (target - skyP) * 0.03;
+    var p = skyP, sx = street.scrollLeft;
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    // sky
+    var c = SKY_DARK.map(function (d, i) { return mix(d, SKY_LIT[i], p); });
+    var g = ctx.createLinearGradient(0, 0, 0, GY);
+    g.addColorStop(0, c[0]); g.addColorStop(0.35, c[1]); g.addColorStop(0.65, c[2]); g.addColorStop(0.9, c[3]); g.addColorStop(1, c[4]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, GY);
+
+    // sun: higher and bigger glow when the street is lit
+    var sunX = W * 0.7 - sx * 0.05, sunR = Math.min(W, 500) * 0.13, sunY = GY - 8 - p * GY * 0.2;
+    var sg = ctx.createRadialGradient(sunX, sunY, sunR * 0.8, sunX, sunY, sunR * 4);
+    sg.addColorStop(0, mixA('#FFD98A', '#FFF6DC', p, 0.5)); sg.addColorStop(1, mixA('#FFD98A', '#FFF6DC', p, 0));
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, W, GY);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, GY); ctx.clip();
+    ctx.fillStyle = mix('#FFC88A', '#FFF6DC', p);
+    ctx.beginPath(); ctx.arc(sunX, sunY, sunR, 0, 7); ctx.fill();
+    // horizontal flare band
+    var fb = ctx.createLinearGradient(0, sunY - 3, 0, sunY + 3);
+    fb.addColorStop(0, 'rgba(255,246,220,0)'); fb.addColorStop(.5, 'rgba(255,246,220,' + (0.25 + p * 0.3) + ')'); fb.addColorStop(1, 'rgba(255,246,220,0)');
+    ctx.fillStyle = fb; ctx.fillRect(0, sunY - 3, W, 6);
+    ctx.restore();
+
+    // cloud streaks, lit on the sun-facing edge
+    for (var k = 0; k < 4; k++) {
+      var cy = GY * (0.22 + k * 0.12), cx = ((k * 173 + t * 0.004 * (k + 1)) % (W + 300)) - 150 - sx * 0.1 * (k + 1) % (W + 300);
+      var cw = 120 + k * 40;
+      ctx.fillStyle = mixA(c[1], c[3], 0.5, 0.35);
+      ctx.beginPath(); ctx.ellipse(cx, cy, cw, 5 + k, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = mixA(c[3], '#FFF6DC', 0.5, 0.25);
+      ctx.beginPath(); ctx.ellipse(cx + (sunX > cx ? 8 : -8), cy + 2, cw * 0.8, 2, 0, 0, 7); ctx.fill();
+    }
+
+    // far ridge of trees, a step lighter than the figures, slow parallax
+    ctx.fillStyle = mix(FIG, c[3], 0.28);
+    ctx.beginPath(); ctx.moveTo(0, GY);
+    for (var x = 0; x <= W + 10; x += 10) {
+      var wx = x + sx * 0.35;
+      ctx.lineTo(x, GY - 16 - Math.sin(wx * 0.013) * 8 - Math.sin(wx * 0.041 + 1) * 5 - Math.abs(Math.sin(wx * 0.11)) * 7);
+    }
+    ctx.lineTo(W, GY); ctx.fill();
+
+    // pond: reflected sky, dark toward the viewer
+    var wg = ctx.createLinearGradient(0, GY, 0, H);
+    wg.addColorStop(0, c[3]); wg.addColorStop(0.12, c[2]); wg.addColorStop(0.4, mix(c[0], FIG, 0.4)); wg.addColorStop(1, FIG);
+    ctx.fillStyle = wg; ctx.fillRect(0, GY, W, H - GY);
+    // sun glitter column
+    for (var j = 0; j < 26; j++) {
+      var yy = GY + 6 + j * j * 0.55, ww = sunR * (0.5 + j * 0.05) * (0.6 + 0.4 * Math.sin(t * 0.002 + j * 1.7));
+      ctx.fillStyle = 'rgba(255,246,220,' + (0.45 * (1 - j / 26) * (0.4 + p * 0.6)) + ')';
+      ctx.fillRect(sunX - ww / 2 + Math.sin(t * 0.001 + j) * 4, yy, ww, 1.6);
+    }
+
+    // houses and reflections
+    for (var i = 0; i < houses.length; i++) {
+      var h = houses[i], hx = houseX(i) - sx;
+      if (hx < -SLOT || hx > W + SLOT) continue;
+      drawHouse(h, hx, t, false);
+      drawHouse(h, hx, t, true);
+    }
+    // the empty lot at the end of the street
+    var lx = houseX(houses.length) - sx;
+    if (lx > -SLOT && lx < W + SLOT) drawLot(lx, houses.length === 0);
+
+    // ripple lines over the reflections
+    ctx.fillStyle = 'rgba(255,246,220,0.07)';
+    for (var q = 0; q < 14; q++) {
+      var ry = GY + 10 + q * 11 + Math.sin(t * 0.001 + q) * 2;
+      var rx = ((q * 97 - sx * 0.6 + t * 0.01) % W + W) % W;
+      ctx.fillRect(rx, ry, 40 + q * 4, 1);
+    }
+
+    // names on the dark water
+    ctx.textAlign = 'center';
+    var ny = GY + Math.max(120, (H - GY) * 0.5);
+    for (i = 0; i < houses.length; i++) {
+      h = houses[i]; hx = houseX(i) - sx;
+      if (hx < -SLOT || hx > W + SLOT) continue;
+      ctx.fillStyle = 'rgba(255,246,220,' + (0.55 + h._b * 0.45) + ')';
+      ctx.font = '600 20px "Barlow Condensed", sans-serif';
+      ctx.fillText(h.name, hx, ny);
+      ctx.fillStyle = 'rgba(255,246,220,0.55)';
+      ctx.font = '400 15px "Barlow Condensed", sans-serif';
+      ctx.fillText(statusOf(due(h)).toLowerCase(), hx, ny + 19);
+    }
+    if (lx > -SLOT && lx < W + SLOT) {
+      ctx.fillStyle = 'rgba(255,246,220,0.55)';
+      ctx.font = '500 17px "Barlow Condensed", sans-serif';
+      ctx.fillText(houses.length ? 'empty lot' : 'build the first house', lx, ny);
+    }
+
+    drawParticles(t, sx);
+  }
+
+  function poly(pts) { ctx.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); }
+
+  function drawHouse(h, hx, t, mirror) {
+    var d = h._d, b = h._b, f = due(h);
+    // flicker when nearly out, and the switch-on blink after reaching out
+    var vis = b;
+    if (f >= 1.25 && f < 1.6) vis *= 0.55 + 0.45 * (Math.sin(t * 0.013 + d.w) > 0.6 ? 0.2 : 1) * (0.8 + 0.2 * Math.sin(t * 0.05));
+    if (h._onAt) {
+      var k = (t - h._onAt) / 1100;
+      if (k >= 1) h._onAt = 0;
+      else vis *= k < .12 ? 1 : k < .25 ? .15 : k < .35 ? .9 : k < .45 ? .25 : 1;
+    }
+    ctx.save();
+    ctx.translate(hx, GY); ctx.scale(HS, HS);
+    if (mirror) {
+      ctx.beginPath(); ctx.rect(-SLOT, 0, SLOT * 2, H); ctx.clip();
+      ctx.scale(1, -0.82);
+      ctx.globalAlpha = 0.72;
+    }
+    // lean: pivot on the bottom corner
+    var pv = d.lean * d.w / 2;
+    ctx.translate(pv, 0); ctx.rotate(-d.lean * h._lean * Math.PI / 180); ctx.translate(-pv, 0);
+
+    // silhouette
+    ctx.fillStyle = FIG;
+    ctx.beginPath(); poly(d.body); d.extra.forEach(poly); ctx.fill();
+    // lit windows: the only colour inside the shape, and only while the light is on
+    if (vis > 0.08) {
+      ctx.fillStyle = 'rgba(255,190,95,' + (vis * 0.85) + ')';
+      d.windows.forEach(function (w) { ctx.fillRect(w[0], w[1], w[2], w[3]); });
+      ctx.fillStyle = FIG;
+      d.windows.forEach(function (w) { ctx.fillRect(w[0] + w[2] / 2 - 1, w[1], 2, w[3]); ctx.fillRect(w[0], w[1] + w[3] / 2 - 1, w[2], 2); });
+    }
+    // the porch light: a warm halo laid over the silhouette, the hero of the house
+    var lx = d.lamp[0], ly = d.lamp[1];
+    if (vis > 0.03) {
+      ctx.globalCompositeOperation = 'lighter';
+      var R = 16 + 62 * vis;
+      var gr = ctx.createRadialGradient(lx, ly, 1, lx, ly, R);
+      gr.addColorStop(0, 'rgba(255,246,220,' + (0.9 * vis) + ')');
+      gr.addColorStop(0.18, 'rgba(255,179,71,' + (0.5 * vis) + ')');
+      gr.addColorStop(0.55, 'rgba(252,77,43,' + (0.14 * vis) + ')');
+      gr.addColorStop(1, 'rgba(252,77,43,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(lx, ly, R, 0, 7); ctx.fill();
+      // pool of light on the step
+      var pg = ctx.createRadialGradient(lx, 0, 1, lx, 0, 30 * vis + 6);
+      pg.addColorStop(0, 'rgba(255,179,71,' + (0.35 * vis) + ')'); pg.addColorStop(1, 'rgba(255,179,71,0)');
+      ctx.fillStyle = pg; ctx.beginPath(); ctx.ellipse(lx, 0, 30 * vis + 6, 10, 0, Math.PI, 0); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.fillStyle = FIG; ctx.fillRect(lx - 1, ly - 9, 2, 5); // bracket
+    ctx.fillStyle = vis > 0.05 ? 'rgba(255,246,220,' + Math.min(1, 0.3 + vis) + ')' : '#3a1e30';
+    ctx.beginPath(); ctx.arc(lx, ly, 3.6, 0, 7); ctx.fill();
+    ctx.restore();
+
+    if (mirror) return;
+    // leaves gather around a house that's been left too long
+    var n = Math.max(0, Math.min(16, Math.floor((f - 0.85) * 14)));
+    if (h._leafHold) n = Math.max(0, Math.floor(n * (1 - Math.min(1, (t - h._leafHold) / 600))));
+    if (n) {
+      ctx.save(); ctx.translate(hx, GY); ctx.scale(HS, HS); ctx.fillStyle = FIG;
+      for (var i = 0; i < n; i++) { var L = d.leaves[i]; leaf(L.x, L.y - 2, L.a, L.s); }
+      // a little drift on the roof
+      for (i = 0; i < Math.min(6, n / 2); i++) leaf(-d.w * 0.25 + i * 8, d.roofTop + 9 + i * 4, i * 1.3, 0.9);
+      ctx.restore();
+    }
+  }
+  function leaf(x, y, a, s) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(s, s);
+    ctx.beginPath(); ctx.moveTo(-5, 0); ctx.quadraticCurveTo(0, -4, 5, 0); ctx.quadraticCurveTo(0, 4, -5, 0); ctx.fill();
+    ctx.restore();
+  }
+  function drawLot(x, first) {
+    ctx.save(); ctx.translate(x, GY); ctx.fillStyle = FIG;
+    // a little signpost
+    ctx.fillRect(-2, -46, 4, 46);
+    ctx.fillRect(-24, -64, 48, 26);
+    ctx.fillStyle = 'rgba(255,246,220,.9)';
+    ctx.font = '400 22px Anton, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('+', 0, -43);
+    // tufts
+    ctx.fillStyle = FIG;
+    for (var i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(i * 12 - 4, 0); ctx.lineTo(i * 12, -6 - Math.abs(i) % 3 * 3); ctx.lineTo(i * 12 + 4, 0); ctx.fill(); }
+    ctx.restore();
+    if (first) { /* the label underneath says what to do */ }
+  }
+
+  function drawParticles(t, sx) {
+    var houses = state.houses;
+    // falling leaves near dark houses
+    houses.forEach(function (h, i) {
+      if (due(h) > 1.1 && Math.random() < 0.006) falling.push({ x: houseX(i) + (Math.random() - .5) * 80, y: GY - 60 - Math.random() * 80, v: .3 + Math.random() * .3, a: Math.random() * 6, s: Math.random() * 6 });
+    });
+    ctx.fillStyle = FIG;
+    falling = falling.filter(function (L) {
+      L.y += L.v; L.a += 0.03;
+      var x = L.x - sx + Math.sin(L.y * 0.05 + L.s) * 10;
+      leaf(x, L.y, L.a, 0.8);
+      return L.y < GY - 1;
+    });
+    // leaves blown away when the light comes back on
+    blown = blown.filter(function (L) {
+      L.x += L.vx; L.y += L.vy; L.vy += 0.04; L.a += 0.2; L.life -= 1;
+      ctx.globalAlpha = Math.max(0, L.life / 60);
+      leaf(L.x - sx, L.y, L.a, 0.9);
+      ctx.globalAlpha = 1;
+      return L.life > 0;
+    });
+    // fireflies only when every light on the street is on
+    var all = houses.length > 0 && houses.every(isLit);
+    if (all && fireflies.length < 26) fireflies.push({ x: Math.random() * W, y: GY - 120 + Math.random() * 200, ph: Math.random() * 6, sp: .5 + Math.random(), born: t });
+    if (!all) fireflies = fireflies.filter(function (F) { return (F.dying = F.dying || t) && t - F.dying < 800; });
+    fireflies.forEach(function (F) {
+      var x = F.x + Math.sin(t * 0.0006 * F.sp + F.ph) * 40, y = F.y + Math.sin(t * 0.0009 * F.sp + F.ph * 2) * 22;
+      var blink = Math.max(0, Math.sin(t * 0.003 * F.sp + F.ph));
+      var fade = Math.min(1, (t - F.born) / 1500) * (F.dying ? 1 - (t - F.dying) / 800 : 1);
+      var a = blink * fade;
+      if (a <= 0) return;
+      var g = ctx.createRadialGradient(x, y, 0, x, y, 9);
+      g.addColorStop(0, 'rgba(255,246,220,' + a + ')'); g.addColorStop(.3, 'rgba(255,220,120,' + a * .6 + ')'); g.addColorStop(1, 'rgba(255,179,71,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill();
+    });
+  }
+
+  // ---------- per-frame house state ----------
+  function prepare(h) {
+    if (!h._d) h._d = design(h);
+    var f = due(h);
+    var tb = brightnessOf(f), tl = f > 1 ? Math.min(7, (f - 1) * 6) : 0;
+    if (h._b === undefined) { h._b = tb; h._lean = tl; }
+    h._b += (tb - h._b) * 0.06; h._lean += (tl - h._lean) * 0.05;
+  }
+
+  var running = true;
+  function frame(t) {
+    if (!running) return;
+    state.houses.forEach(prepare);
+    draw(t);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- UI ----------
+  var $ = function (id) { return document.getElementById(id); };
+  var veil = $('veil'), openSheet = null, current = null;
+  function show(sheet) {
+    if (openSheet) hide(true);
+    openSheet = sheet; veil.hidden = false; sheet.hidden = false;
+    requestAnimationFrame(function () { veil.classList.add('on'); sheet.classList.add('on'); });
+  }
+  function hide(fast) {
+    var s = openSheet; if (!s) return; openSheet = null;
+    veil.classList.remove('on'); s.classList.remove('on');
+    if (fast) { s.hidden = true; veil.hidden = true; return; }
+    setTimeout(function () { if (openSheet !== s) s.hidden = true; if (!openSheet) veil.hidden = true; }, 300);
+  }
+  veil.addEventListener('click', function () { hide(); });
+
+  function toast(msg) {
+    var el = $('toast'); el.textContent = msg; el.classList.add('on');
+    clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('on'); }, 2600);
+  }
+
+  function refreshText() {
+    var hs = state.houses, lit = hs.filter(isLit).length;
+    $('summary').textContent = !hs.length ? 'A quiet street, waiting for neighbors.'
+      : lit === hs.length ? (hs.length === 1 ? 'The light is on. Fireflies are out.' : 'Every light is on. Fireflies are out.')
+      : lit + ' of ' + hs.length + ' lights on';
+    $('hint').textContent = hs.length ? 'Tap a house to reach out' : '';
+  }
+
+  function openHouse(h) {
+    current = h; removeArmed = false; $('hsRemove').textContent = 'Move out';
+    var f = due(h), b = brightnessOf(f);
+    $('hsName').textContent = h.name;
+    $('hsStatus').textContent = 'Porch light: ' + statusOf(f).toLowerCase() + '. Last reached out ' + ago(h.last) + '.';
+    $('hsMeter').style.width = Math.max(4, b * 100) + '%';
+    var left = Math.round((CADENCE[h.cadence] - (now() - h.last) / DAY));
+    var meta = CADENCE_LABEL[h.cadence] + ' visits. ';
+    meta += left > 1 ? 'Due in about ' + left + ' days.' : left >= 0 ? 'Due about now.' : 'A good moment to say hi.';
+    if (h.count) meta += ' Reached out ' + h.count + (h.count === 1 ? ' time.' : ' times.');
+    $('hsMeta').textContent = meta;
+    var a = $('hsText');
+    a.textContent = 'Text ' + h.name;
+    a.href = 'sms:' + (h.phone || '').replace(/[^\d+]/g, '');
+    show($('houseSheet'));
+  }
+
+  function reached(h) {
+    h.last = now(); h.count = (h.count || 0) + 1;
+    save();
+    var t = performance.now();
+    h._onAt = t; h._leafHold = t;
+    var i = state.houses.indexOf(h), d = h._d, n = Math.max(0, Math.min(16, Math.floor((h._prevDue - 0.85) * 14)));
+    for (var k = 0; k < n; k++) blown.push({ x: houseX(i) + d.leaves[k].x * HS, y: GY - 3, vx: 2 + Math.random() * 3, vy: -1.5 - Math.random() * 2, a: Math.random() * 6, life: 60 });
+    setTimeout(function () { h._leafHold = 0; }, 700);
+    refreshText();
+    var lit = state.houses.every(isLit);
+    toast(lit && state.houses.length > 1 ? 'The whole street is lit.' : h.name + "'s light is on.");
+  }
+
+  // texting: mark as pending, light it when they come back
+  var pending = null;
+  $('hsText').addEventListener('click', function () {
+    if (!current) return;
+    current._prevDue = due(current);
+    pending = { h: current, at: Date.now() };
+    hide();
+  });
+  function cameBack() {
+    if (!pending || document.visibilityState !== 'visible') return;
+    var p = pending; pending = null;
+    if (Date.now() - p.at > 3 * 3600e3) return;
+    setTimeout(function () { reached(p.h); }, 350);
+  }
+  document.addEventListener('visibilitychange', cameBack);
+  window.addEventListener('focus', cameBack);
+  window.addEventListener('pageshow', cameBack);
+  // If the text app never opened (say, on a computer), light it anyway after a moment.
+  $('hsText').addEventListener('click', function () {
+    setTimeout(function () { if (pending && document.visibilityState === 'visible' && document.hasFocus()) cameBack(); }, 2500);
+  });
+
+  $('hsOther').addEventListener('click', function () {
+    if (!current) return; current._prevDue = due(current); hide(); var h = current; setTimeout(function () { reached(h); }, 300);
+  });
+  var removeArmed = false;
+  $('hsRemove').addEventListener('click', function () {
+    if (!removeArmed) { removeArmed = true; this.textContent = 'Tap again to move out'; return; }
+    state.houses.splice(state.houses.indexOf(current), 1); save(); layout(); refreshText(); hide();
+  });
+  $('hsEdit').addEventListener('click', function () { openForm(current); });
+
+  // form
+  var editing = null, fCad = 'month', fLast = '0';
+  function pick(group, v) { Array.prototype.forEach.call($(group).children, function (b) { b.classList.toggle('on', b.dataset.v === v); }); }
+  $('fCadence').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { fCad = b.dataset.v; pick('fCadence', fCad); } });
+  $('fLast').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { fLast = b.dataset.v; pick('fLast', fLast); } });
+  function openForm(h) {
+    editing = h || null;
+    $('fsTitle').textContent = h ? 'Fix up the house' : 'Build a house';
+    $('fSave').textContent = h ? 'Save' : 'Build the house';
+    $('fName').value = h ? h.name : ''; $('fPhone').value = h ? (h.phone || '') : '';
+    fCad = h ? h.cadence : 'month'; fLast = '0';
+    pick('fCadence', fCad); pick('fLast', fLast);
+    $('fLastWrap').hidden = !!h;
+    show($('formSheet'));
+    if (!h) setTimeout(function () { $('fName').focus(); }, 320);
+  }
+  $('addBtn').addEventListener('click', function () { openForm(null); });
+  $('fCancel').addEventListener('click', function () { hide(); });
+  $('fSave').addEventListener('click', function () {
+    var name = $('fName').value.trim();
+    if (!name) { $('fName').focus(); $('fName').placeholder = 'Who lives here?'; return; }
+    var phone = $('fPhone').value.trim();
+    if (editing) {
+      editing.name = name; editing.phone = phone; editing.cadence = fCad;
+    } else {
+      var used = state.houses.length;
+      state.houses.push({ id: uid(), name: name, phone: phone, cadence: fCad, last: now() - (+fLast) * DAY, created: now(), shape: (used * 7 + Math.floor(Math.random() * 3)) % 6, count: 0 });
+      layout();
+      setTimeout(function () { street.scrollTo({ left: streetWidth(), behavior: 'smooth' }); }, 50);
+    }
+    save(); refreshText(); hide();
+    if (!editing) toast(name + ' moved in.');
+  });
+  $('about').addEventListener('click', function () { show($('aboutSheet')); });
+  $('aboutClose').addEventListener('click', function () { hide(); });
+
+  // tapping the street
+  street.addEventListener('click', function (e) {
+    var x = e.clientX + street.scrollLeft, y = e.clientY;
+    if (y < GY - 210 || y > GY + Math.max(120, (H - GY) * 0.5) + 30) return;
+    for (var i = 0; i <= state.houses.length; i++) {
+      if (Math.abs(x - houseX(i)) < SLOT / 2) {
+        if (i === state.houses.length) openForm(null); else openHouse(state.houses[i]);
+        return;
+      }
+    }
+  });
+
+  window.addEventListener('resize', resize);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') { refreshText(); if (!running) { running = true; requestAnimationFrame(frame); } }
+    else running = false;
+  });
+  setInterval(refreshText, 60e3);
+
+  resize(); refreshText();
+  // start near the most overdue house
+  (function () {
+    var worst = -1, wi = 0;
+    state.houses.forEach(function (h, i) { var f = due(h); if (f > worst) { worst = f; wi = i; } });
+    if (worst > 1) street.scrollLeft = houseX(wi) - W / 2;
+  })();
+  var fontsReady = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('20px "Barlow Condensed"'), document.fonts.load('22px Anton')]) : Promise.resolve();
+  var started = false;
+  function start() { if (!started) { started = true; requestAnimationFrame(frame); } }
+  fontsReady.catch(function () {}).then(start);
+  setTimeout(start, 1500);
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>

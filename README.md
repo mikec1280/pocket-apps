@@ -14,5 +14,6 @@ Small single-purpose phone web apps, hosted on GitHub Pages.
 | Focus Sprout | `focus-sprout/` | Pick 15, 25 or 45 minutes. A watercolor seed grows into a plant while you stay on the page; leave for more than 10 seconds and it wilts. Finished plants go into your garden. |
 | Gratitude Jar | `gratitude-jar/` | Once a day, write one good thing and drop it into a painted jar as a marble (colour = month). Tap the jar to shake out a random old note. |
 | Landfall | `landfall/` | Explorers land and build a city through the ages (frontier to flying cars) while you stay off your phone. Phone time during a watch brings era-fitting trouble, and an hour of it collapses the city back an age. Pixel RPG style. |
+| Porch Lights | `porch-lights/` | A dusk street where each house is someone you care about (weekly, monthly or now and then). Its porch light dims the longer since you reached out; dim houses lean and gather leaves. Tap to text them and the light comes back on. A fully lit street gets fireflies. Silhouette Rhythm style. |
 
 Each app is one self-contained `index.html` with a manifest, icons and a small service worker so it can be added to a phone's home screen and works offline. Everything a person saves stays in their own browser (localStorage); there is no server and no accounts.
