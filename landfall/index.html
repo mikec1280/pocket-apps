@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Landfall</title>
-<meta name="description" content="Put your phone down and your explorers build a city through the ages. Pick it up and trouble starts.">
+<meta name="description" content="Explorers land and build a city through the ages. Handle your phone gently, or let Bitcoin decide.">
 <meta name="theme-color" content="#1a1c2c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -73,44 +73,63 @@
   body.icon #stage { margin: 0; border: 0; box-shadow: none; }
   body.icon #app { max-width: none; padding: 0; }
 
-  /* ---- style: Projection-Mapped Model. A dark room, a white model, type kept light. ---- */
-  #m { width: 100%; height: auto; display: none; }
-  body.style-model { background: #07080a; --acc: #ffb347; font: 400 15px/1.4 "Inter Tight", "Helvetica Neue", "Segoe UI", system-ui, sans-serif; }
-  body.style-model #c { display: none; } body.style-model #m { display: block; }
-  body.style-model .win { background: none; box-shadow: none; border: 0; border-radius: 0; text-shadow: none; color: #e9e9e6; padding: 6px 16px; }
-  body.style-model #eraName { font-weight: 200; font-size: 38px; letter-spacing: 0; text-transform: none; line-height: 1.05; }
-  body.style-model #year, body.style-model #next, body.style-model #watchTag, body.style-model #trouble { font: 400 12px/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .5px; }
-  body.style-model #next { color: #9a9ba0; }
-  body.style-model .bar { height: 3px; border: 0; padding: 0; background: #2a2b30; }
-  body.style-model .bar i { background: var(--acc); }
-  body.style-model #trouble { color: #ff6a5c; } body.style-model #trouble .bar i { background: #ff4a3c; }
-  body.style-model #stage { margin: 0; border: 0; box-shadow: none; background: none; }
-  body.style-model #watchTag { background: none; color: var(--acc); left: 16px; top: 8px; }
-  body.style-model .dlg { min-height: 64px; justify-content: center; }
-  body.style-model .dlg canvas { display: none; }
-  body.style-model #say { text-align: center; min-height: 42px; color: #d8d8d4; }
-  body.style-model #say:after { content: ""; }
-  body.style-model button { background: transparent; color: #f3f3f1; border: 1px solid #f3f3f1; border-radius: 999px; box-shadow: none; font-weight: 500; }
-  body.style-model button:active { transform: none; opacity: .7; box-shadow: none; }
-  body.style-model .btns { margin: 6px 16px 4px; } body.style-model .small { margin: 10px 16px 14px; }
-  body.style-model #main { background: var(--acc); border-color: var(--acc); color: #07080a; font-weight: 600; text-transform: none; letter-spacing: 0; }
-  body.style-model #main.stop { background: transparent; color: #f3f3f1; border-color: #f3f3f1; }
-  body.style-model .small button { background: transparent; border-color: #3a3b40; color: #b9bac0; }
-  body.style-model .sheet .win { background: #111216; border: 1px solid #2a2b30; padding: 18px; font-weight: 400; }
-  body.style-model .sheet h2 { font-weight: 300; font-size: 24px; text-transform: none; letter-spacing: 0; }
-  body.style-model .chips button.none { background: var(--acc); border-color: var(--acc); color: #07080a; text-shadow: none; }
-  body.style-model .danger { border: 0; color: #ff6a5c; }
+  #info { font-size: 12px; display: flex; align-items: center; gap: 8px; min-height: 20px; }
+  #info canvas { width: 72px; height: 20px; flex: none; display: none; }
+  body.m-btc #info canvas { display: block; }
+  #gauge { flex: 1; height: 8px; border: 1px solid currentColor; display: none; } #gauge i { display: block; height: 100%; width: 0; background: currentColor; }
+  body.m-hands #gauge { display: block; }
+  #main[hidden] { display: none; }
+  .small button { padding: 10px 2px; font-size: 12px; }
+  .tb { position: absolute; left: 0; right: 0; height: 36%; pointer-events: none; display: none; -webkit-backdrop-filter: blur(3.5px); backdrop-filter: blur(3.5px); }
+  .tb.t { top: 0; -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent); }
+  .tb.b { bottom: 0; -webkit-mask-image: linear-gradient(transparent, #000 65%); mask-image: linear-gradient(transparent, #000 65%); }
+  #stage.quake { animation: quake .5s linear; }
+  @keyframes quake { 10% { transform: translate(-6px, 3px); } 30% { transform: translate(5px, -4px); } 50% { transform: translate(-4px, -2px); } 70% { transform: translate(3px, 3px); } 90% { transform: translate(-1px, 1px); } }
   .pick { display: block; width: calc(100% - 8px); margin: 10px 4px; text-align: left; padding: 12px; }
   .pick small { display: block; font-size: 12px; opacity: .8; font-weight: 400; margin-top: 3px; }
-  .pick[disabled] { opacity: .45; }
   .pick.on:before { content: "\2713  "; }
-  #bCheck { flex: 1; background: #333c57; color: var(--white); padding: 11px 8px; font-size: 14px; }
-  body.style-model #bCheck { background: transparent; border-color: var(--acc); color: var(--acc); }
-  #cStatus { min-height: 40px; }
-  .fix { display: none; gap: 8px; align-items: center; margin: 4px 4px 10px; font-size: 14px; }
-  .fix.on { display: flex; }
-  .fix input { width: 64px; font: inherit; padding: 8px; border: 2px solid currentColor; background: transparent; color: inherit; border-radius: 6px; }
-  .lim { display: flex; gap: 8px; margin: 4px 4px 12px; } .lim button { flex: 1; padding: 9px 2px; font-size: 13px; opacity: .55; } .lim button.on { opacity: 1; }
+  /* ---- the five canvas styles share one plain layout; each sets its own colours and type ---- */
+  #m { width: 100%; height: auto; display: none; }
+  body.flat { background: var(--bg); color: var(--fg); font: 400 15px/1.4 "Inter Tight", "Helvetica Neue", "Segoe UI", system-ui, sans-serif; }
+  body.flat #c { display: none; } body.flat #m { display: block; }
+  body.flat .win { background: none; box-shadow: none; border: 0; border-radius: 0; text-shadow: none; color: var(--fg); padding: 6px 16px; }
+  body.flat #eraName { font-weight: 200; font-size: 36px; letter-spacing: 0; text-transform: none; line-height: 1.05; }
+  body.flat #year, body.flat #next, body.flat #info, body.flat #trouble { font: 400 12px/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .4px; }
+  body.flat #next, body.flat #info { color: var(--mut); }
+  body.flat .bar { height: 3px; border: 0; padding: 0; background: var(--line); }
+  body.flat .bar i { background: var(--acc); }
+  body.flat #gauge { border-color: var(--line); height: 5px; } body.flat #gauge i { background: var(--acc); }
+  body.flat #trouble { color: var(--bad); } body.flat #trouble .bar i { background: var(--bad); }
+  body.flat #stage { margin: 0; border: 0; box-shadow: none; background: none; }
+  body.flat .dlg { min-height: 64px; justify-content: center; }
+  body.flat .dlg canvas { display: none; }
+  body.flat #say { text-align: center; min-height: 42px; }
+  body.flat #say:after { content: ""; }
+  body.flat button { background: transparent; color: var(--fg); border: 1px solid var(--fg); border-radius: 999px; box-shadow: none; font-weight: 500; }
+  body.flat button:active { transform: none; opacity: .7; }
+  body.flat .btns { margin: 6px 16px 4px; } body.flat .small { margin: 10px 16px 14px; }
+  body.flat #main { background: var(--acc); border-color: var(--acc); color: var(--on); font-weight: 600; text-transform: none; letter-spacing: 0; }
+  body.flat .small button { border-color: var(--line); color: var(--mut); }
+  body.flat .sheet .win { background: var(--card); border: 1px solid var(--line); padding: 18px; font-weight: 400; }
+  body.flat .sheet h2 { font-weight: 300; font-size: 24px; text-transform: none; letter-spacing: 0; }
+  body.flat .danger { border: 0; color: var(--bad); }
+  body.style-model { --bg: #07080a; --fg: #e9e9e6; --mut: #9a9ba0; --line: #2a2b30; --card: #111216; --on: #07080a; --bad: #ff6a5c; }
+  body.style-glass { --bg: #000; --fg: #fff; --mut: #8d8d8d; --line: #333; --card: #0b0b0b; --on: #000; --bad: #ff4a3c; }
+  body.style-glass #eraName { font-weight: 100; font-size: 26px; letter-spacing: .3em; text-transform: uppercase; }
+  body.style-glass button { border-radius: 2px; letter-spacing: .08em; }
+  body.style-map { --bg: #0a1830; --fg: #f1e9d8; --mut: #9fb0c8; --line: #2a3c5c; --card: #0f2140; --on: #0a1830; --bad: #ff6a5c; }
+  body.style-map #eraName { font: italic 400 36px/1.05 Georgia, "Times New Roman", serif; }
+  body.style-map button { border-radius: 4px; }
+  body.style-tilt { --bg: #f3efe6; --fg: #20242a; --mut: #6a6f78; --line: #d5cfc2; --card: #fff; --on: #fff; --bad: #c62a1a; }
+  body.style-tilt #eraName { font-weight: 800; }
+  body.style-tilt #m { filter: saturate(1.45) contrast(1.08); } body.style-tilt .tb { display: block; }
+  body.style-tilt .sheet { background: rgba(40,40,36,.6); }
+  body.style-memphis { --bg: #fbf6ea; --fg: #25214A; --mut: #5b5690; --line: #25214A; --card: #fff; --on: #25214A; --bad: #e0322c; }
+  body.style-memphis #eraName { font-weight: 900; letter-spacing: -1px; }
+  body.style-memphis button { border: 2px solid #25214A; border-radius: 12px; box-shadow: 4px 4px 0 #25214A; font-weight: 700; color: #25214A; }
+  body.style-memphis .small button { color: #25214A; background: #fff; }
+  body.style-memphis .bar { height: 6px; border: 2px solid #25214A; background: #fff; }
+  body.style-memphis .sheet { background: rgba(37,33,74,.55); } body.style-memphis .sheet .win { border: 2px solid #25214A; box-shadow: 6px 6px 0 #25214A; }
 </style>
 </head>
 <body class="skin0">
@@ -119,53 +138,37 @@
     <div class="row"><span id="eraName">Landfall</span><span id="year">Year 1</span></div>
     <div class="bar"><i id="prog"></i></div>
     <div id="next"></div>
+    <div id="info"><canvas id="spark" width="144" height="40"></canvas><span id="infoTxt"></span><div id="gauge"><i id="gbar"></i></div></div>
     <div id="trouble"><span id="troubleName"></span><div class="bar"><i id="troubleBar"></i></div></div>
   </div>
-  <div id="stage"><canvas id="c" width="180" height="200" aria-label="Your settlement"></canvas><canvas id="m" width="720" height="800" aria-label="Your settlement as a white model"></canvas><div id="watchTag"></div></div>
+  <div id="stage"><canvas id="c" width="180" height="200" aria-label="Your settlement"></canvas><canvas id="m" width="720" height="800" aria-label="Your settlement"></canvas><div class="tb t"></div><div class="tb b"></div></div>
   <div class="win dlg"><canvas id="face" width="16" height="16"></canvas><p id="say"></p></div>
-  <div class="btns"><button id="main">Put the phone down</button></div>
-  <div class="btns"><button id="bCheck">Daily check-in</button></div>
-  <div class="small"><button id="bHow">How it works</button><button id="bStyle">Style</button><button id="bLog">Chronicle</button></div>
+  <div class="btns"><button id="main" hidden>Turn on motion</button></div>
+  <div class="small"><button id="bHow">How</button><button id="bMode">Mode</button><button id="bStyle">Style</button><button id="bLog">Chronicle</button></div>
 </div>
-
-<div class="sheet" id="back"><div class="win">
-  <h2>Welcome back</h2>
-  <p id="backMsg"></p>
-  <p>How much of that were you on your phone? Be honest, Captain.</p>
-  <div class="chips" id="chips"></div>
-</div></div>
 
 <div class="sheet" id="how"><div class="win">
   <h2>How it works</h2>
-  <p>Your explorers have landed. Tap <b>Put the phone down</b>, then lock the screen or just leave it. Every minute you stay off your phone, they build. Enough time and the camp grows through the ages.</p>
+  <p>Your explorers have landed. The camp grows through seven ages, from a beach with tents to a city with flying cars. Pick how it grows under <b>Mode</b>. Each mode has its own city.</p>
   <table id="eraTable"></table>
-  <p>That is time off your phone, added up. About three hours a day gets you to the Industrial age in three or four days and to the Future in about two and a half weeks.</p>
-  <p><b>Trouble.</b> Phone time during a watch stirs up trouble that fits the age: a feud, a siege, a plague. The longer you scroll, the worse it gets and the faster the city shrinks. An hour of trouble and the city collapses back to the age before. Time off the phone heals it.</p>
-  <p><b>The honest part.</b> A web page cannot see your other apps. It only knows whether this page is in front. A locked screen and Instagram look the same to it. So when you come back, it asks how much of that time you spent on your phone, and takes your word for it.</p>
-  <p><b>Proof, if you want it.</b> Daily check-in reads the total from a screenshot of yesterday's Screen Time, right on this phone. Under your limit, the city gets a bonus of up to 2 hours of building. Over it, trouble.</p>
-  <p>One watch counts up to 2 hours, then the crew rests until you start another. Tap <b>I'm back</b> before you use your phone on purpose and nothing is held against you. Everything is saved on this phone only.</p>
+  <p><b>Gentle hands.</b> The city builds while this app is open, about one age-year every six seconds. Handle your phone gently and nothing goes wrong. Bump it, shake it or drop it and trouble hits, and the harder the hit, the worse the trouble. A real drop can collapse the city back an age. While the app is closed the crew keeps building slowly, for up to 12 hours.</p>
+  <p>The app can only feel the phone while it is open, and on iPhone you have to tap <b>Turn on motion</b> each time. Without motion it builds at half speed and nothing can go wrong.</p>
+  <p><b>Bitcoin.</b> The city follows the live Bitcoin price, checked every quarter of an hour. When the price rises the crew builds. When it falls, trouble starts, and a crash can collapse the city. A new city starts by replaying the last week. It needs the internet. This is a toy, not advice about money.</p>
+  <p><b>Trouble</b> fits the age: a feud, a siege, a plague. Calm stretches heal it. Everything is saved on this phone only.</p>
   <button class="close" data-close>Got it</button>
-  <button class="danger" id="reset">Start over with a new land</button>
+  <button class="danger" id="reset">Start this mode over with a new land</button>
 </div></div>
 
-<div class="sheet" id="census"><div class="win">
-  <h2>Daily check-in</h2>
-  <p>Once a day, show yesterday's Screen Time. Every minute under your limit builds. Every minute over brings trouble.</p>
-  <p>Your daily limit:</p>
-  <div class="lim" id="lim"></div>
-  <p style="font-size:13px">On iPhone: Settings, Screen Time, See All App &amp; Website Activity, Day, then swipe to yesterday and take a screenshot. The picture is read on this phone and is never uploaded.</p>
-  <input type="file" id="shot" accept="image/*" hidden>
-  <button class="close" id="pickShot">Choose the screenshot</button>
-  <p id="cStatus"></p>
-  <div class="fix" id="fix"><input id="fh" type="number" min="0" max="23" inputmode="numeric" aria-label="hours"> h <input id="fm" type="number" min="0" max="59" inputmode="numeric" aria-label="minutes"> m</div>
-  <button class="close" id="cYes" hidden>Yes, count it</button>
-  <button class="danger" id="cNo" hidden>That number is wrong</button>
+<div class="sheet" id="modes"><div class="win">
+  <h2>Mode</h2>
+  <p>Two ways to grow a city. Each keeps its own city, so switching loses nothing.</p>
+  <div id="mpicks"></div>
   <button class="close" data-close>Close</button>
 </div></div>
 
 <div class="sheet" id="styles"><div class="win">
   <h2>Style</h2>
-  <p>Same city, different look. Your progress stays the same.</p>
+  <p>Same city, different look.</p>
   <div id="picks"></div>
   <button class="close" data-close>Close</button>
 </div></div>
@@ -182,9 +185,7 @@
 'use strict';
 var Q = new URLSearchParams(location.search);
 var SPEED = Math.max(1, parseFloat(Q.get('speed')) || 1);
-var KEY = 'landfall-v1';
-var WATCH_MAX = 120, GRACE = 20 / 60, COLLAPSE = 60;
-
+var KEY = 'landfall-v3', COLLAPSE = 60;
 var ERAS = [
   { name: 'Landfall',   at: 0,    blurb: 'A ship, a beach, a campfire.' },
   { name: 'Frontier',   at: 30,   blurb: 'Log cabins and fences.' },
@@ -194,7 +195,6 @@ var ERAS = [
   { name: 'Modern',     at: 1500, blurb: 'Glass towers and traffic.' },
   { name: 'Future',     at: 3000, blurb: 'Spires and flying cars.' }
 ];
-// trouble by era: mild, serious, dire
 var TROUBLE = [
   ['Short rations', 'A storm wrecks the camp', 'Fever in the camp'],
   ['Squabbles over land', 'Raiders at the fences', 'A starving winter'],
@@ -206,125 +206,162 @@ var TROUBLE = [
 ];
 var LOSS = [0.5, 1, 2, 3];
 var ACCHEX = ['#ffb347', '#ff8a5c', '#ff6f91', '#d65db1', '#8f6bff', '#3d8bff', '#5ff3ff'];
+var MODES = { hands: 'Gentle hands', btc: 'Bitcoin' };
 
-var S = load();
+function fresh() { return { min: 0, trouble: 0, best: 0, log: [] }; }
 function load() {
-  var d = null;
+  var d = null, old = null;
   try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-  if (!d || d.v !== 1) d = { v: 1, min: 0, trouble: 0, best: 0, total: 0, phone: 0, watch: null, log: [], seenHelp: false };
+  if (!d || d.v !== 3) {
+    d = { v: 3, mode: 'hands', style: 'model', seenHelp: false, city: { hands: fresh(), btc: fresh() } };
+    try { old = JSON.parse(localStorage.getItem('landfall-v1')); } catch (e) {}
+    if (old && old.min > 0) { d.city.hands.min = old.min; d.city.hands.best = old.best || 0; if (old.style) d.style = old.style; } // keep a city from the first version
+  }
   return d;
 }
-var demo = Q.get('demo'); // era,fraction,trouble  (for screenshots; never saved)
-if (!S.style) S.style = 'model';
-if (demo) { var dp = demo.split(',').map(Number); var e0 = ERAS[dp[0]], e1 = ERAS[dp[0] + 1]; S = { v: 1, min: e0.at + (dp[1] || 0) * ((e1 ? e1.at : e0.at + 1500) - e0.at), trouble: dp[2] || 0, best: dp[0], total: 0, phone: 0, watch: null, log: [], seenHelp: true, style: S.style }; }
+var S = load(), demo = Q.get('demo'), V = { min: 0, trouble: 0 }, active = false;
 if (Q.get('style')) S.style = Q.get('style');
+if (Q.get('mode') && MODES[Q.get('mode')]) S.mode = Q.get('mode');
+function city() { return S.city[S.mode]; }
 function save() { if (demo) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+if (demo) { var dp = demo.split(',').map(Number), e0 = ERAS[dp[0]], e1 = ERAS[dp[0] + 1]; V = { min: e0.at + (dp[1] || 0) * ((e1 ? e1.at : e0.at + 1500) - e0.at), trouble: dp[2] || 0 }; S.seenHelp = true; }
 
 function eraOf(m) { var e = 0; for (var i = 0; i < ERAS.length; i++) if (m >= ERAS[i].at) e = i; return e; }
 function stageOf(t) { return t < 5 ? 0 : t < 15 ? 1 : t < 30 ? 2 : 3; }
 function fmt(m) { m = Math.max(0, Math.round(m)); if (m < 1) return 'under a minute'; var h = Math.floor(m / 60), r = m % 60; return h ? h + 'h' + (r ? ' ' + r + 'm' : '') : r + ' min'; }
-function chron(text) { S.log.unshift({ t: Date.now(), s: text }); if (S.log.length > 60) S.log.length = 60; }
+function chron(c, text, t) { c.log.unshift({ t: t || Date.now(), s: text }); if (c.log.length > 60) c.log.length = 60; }
 
-var note = null; // one-off message for the dialog box
-function build(m) {
+var note = null; // one-off line for the dialog box
+// good times: m game-minutes of building. quiet = a preview, so no history is written
+function build(c, m, quiet, t) {
   if (m <= 0) return;
-  var before = eraOf(S.min);
-  S.min += m; S.total += m;
-  var hadTrouble = stageOf(S.trouble) > 0;
-  S.trouble = Math.max(0, S.trouble - m * 0.5);
-  if (hadTrouble && stageOf(S.trouble) === 0) { chron('Peace returns.'); note = 'The trouble has passed. Peace returns to the land.'; }
-  var after = eraOf(S.min);
-  if (after > before) {
-    if (after > S.best) S.best = after;
-    chron('A new age: ' + ERAS[after].name + '.');
-    note = 'A new age begins! Welcome to the ' + ERAS[after].name + ' age. ' + ERAS[after].blurb;
-  }
+  var before = eraOf(c.min), had = stageOf(c.trouble) > 1;
+  c.min += m; c.trouble = Math.max(0, c.trouble - m * 0.5);
+  if (quiet) return;
+  if (had && stageOf(c.trouble) === 0) { chron(c, 'Peace returns.', t); note = 'The trouble has passed. Peace returns to the land.'; }
+  var after = eraOf(c.min);
+  if (after > before) { if (after > c.best) c.best = after; chron(c, 'A new age: ' + ERAS[after].name + '.', t); note = 'A new age begins! Welcome to the ' + ERAS[after].name + ' age. ' + ERAS[after].blurb; }
 }
-function phone(m) {
+// bad times: m minutes of trouble. The deeper the trouble, the faster the city shrinks; at 60 it collapses an age
+function hit(c, m, quiet, t, why) {
   if (m <= 0) return;
-  S.phone += m;
-  var e = eraOf(S.min), st0 = stageOf(S.trouble), left = m;
+  var e = eraOf(c.min), st0 = stageOf(c.trouble), left = m;
   while (left > 0) {
     var step = Math.min(1, left); left -= step;
-    S.trouble += step;
-    S.min = Math.max(0, S.min - step * LOSS[stageOf(S.trouble)]);
-    if (S.trouble >= COLLAPSE) {
-      var to = Math.max(0, e - 1);
-      S.min = Math.min(S.min, ERAS[to].at);
-      S.trouble = 0;
-      chron('Collapse. ' + ERAS[e].name + ' falls' + (e ? ' back to ' + ERAS[to].name : ' and the explorers start again') + '.');
-      note = 'Collapse! ' + TROUBLE[e][2] + ' finished us. ' + (e ? 'We are back in the ' + ERAS[to].name + ' age.' : 'We start again from the beach.') + ' Put the phone down and we rebuild.';
+    c.trouble += step; c.min = Math.max(0, c.min - step * LOSS[stageOf(c.trouble)]);
+    if (c.trouble >= COLLAPSE) {
+      var to = Math.max(0, e - 1); c.min = Math.min(c.min, ERAS[to].at); c.trouble = 0;
+      if (!quiet) { chron(c, (why ? why + ' ' : '') + 'Collapse. ' + ERAS[e].name + ' falls' + (e ? ' back to ' + ERAS[to].name : ' and the explorers start again') + '.', t);
+        note = (why ? why + ' ' : '') + 'Collapse! ' + TROUBLE[e][2] + ' finished us. ' + (e ? 'We are back in the ' + ERAS[to].name + ' age.' : 'We start again from the beach.'); }
       return;
     }
   }
-  var st = stageOf(S.trouble);
-  if (st > st0) chron(TROUBLE[e][st - 1] + '.');
-  if (st > 0) note = TROUBLE[e][st - 1] + '! ' + ['The people are uneasy.', 'Buildings are burning.', 'The city is emptying fast.'][st - 1] + ' Time off your phone will settle it.';
-  else note = 'A little phone time. The crew noticed, but no harm done yet.';
+  if (quiet) return;
+  var st = stageOf(c.trouble);
+  if (st > st0) chron(c, (why ? why + ' ' : '') + TROUBLE[e][st - 1] + '.', t);
+  if (st > 0) note = (why ? why + ' ' : '') + TROUBLE[e][st - 1] + '! ' + ['The people are uneasy.', 'Buildings are burning.', 'The city is emptying fast.'][st - 1];
+  else note = (why ? why + ' ' : '') + 'The crew noticed, but no harm done yet.';
 }
 
-/* ---------- the watch ---------- */
-function mins(ms) { return ms / 60000 * SPEED; }
-function creditLive(now) {
-  var w = S.watch; if (!w) return;
-  var m = mins(now - w.last); w.last = now;
-  var room = WATCH_MAX - w.done; if (m > room) m = room;
-  build(m); w.done += m;
-  if (w.done >= WATCH_MAX) { S.watch = null; chron('A full 2 hour watch.'); note = 'Two hours! The crew has earned a rest. Start another watch whenever you like.'; }
+/* ---------- mode: Gentle hands. Time builds; bumps, shakes and drops bring trouble by force. ---------- */
+var RATE = 0.5, AWAY_CAP = 720; // game-minutes per second while open; minutes of slow building while closed
+var sensing = false, lastEvt = 0, lvl = 0, peak = 0, winEnd = 0, coolEnd = 0, fallStart = 0, fell = false, needTap = false;
+function onMotion(ev) {
+  var a = ev.acceleration, g = ev.accelerationIncludingGravity, mag = null, gm = null, now = Date.now();
+  if (g && g.x != null) gm = Math.sqrt(g.x * g.x + g.y * g.y + g.z * g.z);
+  if (a && a.x != null) mag = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z); else if (gm != null) mag = Math.abs(gm - 9.81); else return;
+  sensing = true; lastEvt = now; lvl = lvl * 0.9 + mag * 0.1;
+  if (gm != null) { if (gm < 2.5) { if (!fallStart) fallStart = now; else if (now - fallStart > 120) fell = true; } else fallStart = 0; } // near zero g means it is falling
+  if (now < coolEnd || S.mode !== 'hands' || demo) return;
+  if (mag > 12) { peak = Math.max(peak, mag); if (!winEnd) winEnd = now + 350; }
 }
-var pendingAway = 0;
-function comeBack(now) {
-  var w = S.watch; if (!w) return;
-  var away = mins(now - w.last);
-  if (away < GRACE) { creditLive(now); return; }
-  w.last = now; pendingAway = away; save();
-  var shown = Math.min(away, 24 * 60);
-  document.getElementById('backMsg').textContent = 'This page was out of sight for ' + fmt(shown) + '.';
-  var opts = [[0, 'None. It was locked or put away'], [5, 'About 5 min'], [15, 'About 15 min'], [30, 'About 30 min'], [60, 'An hour or more']];
-  var box = document.getElementById('chips'); box.innerHTML = '';
-  opts.forEach(function (o, i) {
-    if (i > 1 && o[0] > away * 1.6) return;
-    var b = document.createElement('button'); b.textContent = o[1]; if (!o[0]) b.className = 'none';
-    b.onclick = function () { answer(o[0]); };
-    box.appendChild(b);
-  });
-  document.getElementById('back').classList.add('on');
-}
-function answer(phoneMin) {
-  document.getElementById('back').classList.remove('on');
-  var w = S.watch, away = pendingAway; pendingAway = 0;
-  if (w) {
-    phoneMin = Math.min(phoneMin, away);
-    var good = Math.min(away - phoneMin, WATCH_MAX - w.done);
-    build(good); w.done += good;
-    phone(phoneMin);
-    w.last = Date.now();
-    if (!phoneMin && !note) note = 'You were off your phone for ' + fmt(good) + '. Look what we built, Captain.';
-    if (w.done >= WATCH_MAX) { S.watch = null; chron('A full 2 hour watch.'); note = (note ? note + ' ' : '') + 'That was a full 2 hour watch, so the crew is resting. Start another when you like.'; }
-  }
+function shock(p) {
+  var c = S.city.hands, g = p / 9.81, t = Math.max(1, Math.min(60, (p - 12) * 1.1));
+  hit(c, t, false, 0, (fell ? 'A drop, ' : 'A knock of ') + g.toFixed(1) + ' g.');
+  var el = document.getElementById('stage'); el.classList.remove('quake'); void el.offsetWidth; el.classList.add('quake');
+  if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
   save(); ui(true);
 }
-function tick() {
-  if (document.hidden || pendingAway) return;
-  var now = Date.now();
-  if (S.watch) {
-    if (now - S.watch.last > 20000) comeBack(now); // the page was frozen without telling us
-    else creditLive(now);
+function startMotion() {
+  var D = window.DeviceMotionEvent;
+  if (!D) return;
+  if (typeof D.requestPermission === 'function') { // iPhone asks, and only after a tap
+    D.requestPermission().then(function (r) { if (r === 'granted') { window.addEventListener('devicemotion', onMotion); needTap = false; } else note = 'Motion is off, so the crew works at half speed and nothing can go wrong.'; ui(true); }).catch(function () {});
+  } else window.addEventListener('devicemotion', onMotion);
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {});
+}
+function handsAway(c, ms) { var m = Math.min(ms / 60000 * SPEED, AWAY_CAP); if (m >= 2) { build(c, m); if (!note) note = 'While you were away the crew built for ' + fmt(m) + '.'; } }
+function handsTick(now) {
+  var c = S.city.hands, dt = now - (c.last || now);
+  if (dt > 4000) handsAway(c, dt);
+  else {
+    var on = sensing && now - lastEvt < 2000, rough = on && lvl > 4;
+    build(c, dt / 1000 * RATE * SPEED * (on && !rough ? 1 : 0.5));
+    if (rough) { c.trouble += dt / 1000 * 0.4; if (!note && stageOf(c.trouble) === 0) note = 'Easy, Captain. The crew cannot work with all this shaking.'; }
+    if (winEnd && now > winEnd) { var p = fell ? Math.max(peak, 45) : peak; shock(p); peak = 0; winEnd = 0; fell = false; coolEnd = now + 900; }
+    active = on;
   }
+  c.last = now; V = c;
+}
+
+/* ---------- mode: Bitcoin. Each quarter-hour, a rising price builds and a falling price brings trouble. ---------- */
+var UP = 20, DOWN = 7; // game-minutes built per 1% up; trouble minutes per 1% down
+var btc = { price: 0, pct: 0, day: 0, series: [], err: '', queue: [], busy: false, at: 0 };
+function mockRows(iv) { var out = [], now = Math.floor(Date.now() / 1000 / iv) * iv, p = 90000; for (var k = 719; k >= 0; k--) { var ts = now - k * iv, n = ts / iv; p *= 1 + (rnd(n) - 0.485) * 0.006 + (rnd(Math.floor(n / 60)) < 0.12 ? -0.004 : 0); out.push([ts, p]); } return out; }
+function candles(iv) { // -> [[start time in seconds, close]], oldest first, the last one still open
+  if (Q.has('mock')) return Promise.resolve(mockRows(iv * 60));
+  return fetch('https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=' + iv).then(function (r) { return r.json(); }).then(function (j) {
+    var k = Object.keys(j.result).filter(function (x) { return x !== 'last'; })[0]; return j.result[k].map(function (r) { return [r[0], +r[4]]; });
+  }).catch(function () {
+    if (iv !== 15) throw new Error('no data');
+    return fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=900').then(function (r) { return r.json(); }).then(function (a) { return a.map(function (r) { return [r[0], +r[4]]; }).reverse(); });
+  });
+}
+function btcStep(c, close, ts, quiet) {
+  var pct = (close - c.lastClose) / c.lastClose * 100;
+  if (pct > 0) build(c, pct * UP, quiet, ts * 1000); else if (pct < 0) hit(c, -pct * DOWN, quiet, ts * 1000, 'Bitcoin fell ' + (-pct).toFixed(2) + '%.');
+}
+function btcPoll() {
+  if (btc.busy || demo) return; btc.busy = true;
+  var c = S.city.btc;
+  candles(15).then(function (rows) {
+    if (!rows || rows.length < 3) throw new Error('no data');
+    var open = rows[rows.length - 1], closed = rows.slice(0, -1), first = closed[0][0];
+    var need = c.lastTs && first > c.lastTs + 900 ? candles(60).then(function (h) { return h.slice(0, -1).filter(function (r) { return r[0] > c.lastTs && r[0] < first; }); }).catch(function () { return []; }) : Promise.resolve([]);
+    return need.then(function (older) {
+      if (!c.lastTs) { c.lastTs = closed[0][0]; c.lastClose = closed[0][1]; c.started = Date.now(); }
+      btc.queue = older.concat(closed).filter(function (r) { return r[0] > c.lastTs; });
+      btc.price = open[1]; btc.series = rows.slice(-97).map(function (r) { return r[1]; });
+      btc.day = (open[1] - btc.series[0]) / btc.series[0] * 100; btc.err = ''; btc.at = Date.now(); btc.busy = false;
+    });
+  }).catch(function () { btc.busy = false; btc.err = 'Cannot reach the Bitcoin price right now. The city is waiting.'; });
+}
+function btcTick(now) {
+  var c = S.city.btc, n = btc.queue.length;
+  if (n) { // replay what was missed, a few quarter-hours per beat, so you can watch it happen
+    var take = Math.min(n, 16), quiet = n > 16 || btc.wasReplay; btc.wasReplay = n > 16;
+    for (var k = 0; k < take; k++) { var r = btc.queue.shift(); btcStep(c, r[1], r[0], false); c.lastClose = r[1]; c.lastTs = r[0]; }
+    if (quiet) note = null; else save();
+    btc.replay = btc.queue.length ? new Date(c.lastTs * 1000) : null;
+    if (!btc.queue.length) { save(); if (quiet) note = 'That was the last week of Bitcoin. From here on the city follows the live price.'; }
+  }
+  V = { min: c.min, trouble: c.trouble };
+  if (!btc.queue.length && c.lastClose && btc.price) { btc.pct = (btc.price - c.lastClose) / c.lastClose * 100; var tmp = { min: c.min, trouble: c.trouble, best: 9, log: [] }; btcStep(tmp, btc.price, 0, true); V = tmp; } // show the quarter-hour in progress
+  active = !!btc.price && !btc.err;
+  if (now - btc.at > 30000) { btc.at = now; btcPoll(); }
+}
+
+function tick() {
+  if (document.hidden || demo) return;
+  var now = Date.now();
+  if (S.mode === 'hands') handsTick(now); else btcTick(now);
   ui(false);
 }
-document.addEventListener('visibilitychange', function () {
-  var now = Date.now();
-  if (document.hidden) { if (S.watch && !pendingAway) creditLive(now); save(); }
-  else { if (S.watch && !pendingAway) comeBack(now); ui(true); }
-});
+document.addEventListener('visibilitychange', function () { if (document.hidden) save(); else { btc.at = 0; tick(); ui(true); } });
 window.addEventListener('pagehide', save);
-
 document.getElementById('main').onclick = function () {
-  var now = Date.now();
-  if (S.watch) { creditLive(now); var d = S.watch ? S.watch.done : 0; S.watch = null; if (!note) note = 'Watch over. ' + (d >= 1 ? fmt(d) + ' off your phone. ' : '') + 'Your phone is yours again, no harm done.'; }
-  else { S.watch = { start: now, last: now, done: 0 }; note = 'The crew is building. Lock the screen or leave me open, and go do your thing.'; }
-  save(); ui(true);
+  startMotion(); note = 'Motion is on. Hold me gently, Captain.'; ui(true);
+  setTimeout(function () { if (!sensing) { note = 'I cannot feel any motion on this device, so the crew works at half speed and nothing can go wrong.'; ui(true); } }, 1800);
 };
 
 /* ---------- words on screen ---------- */
@@ -334,151 +371,82 @@ function say(t) {
   var el = document.getElementById('say'), i = 0; clearInterval(typing);
   typing = setInterval(function () { i += 2; el.textContent = t.slice(0, i); if (i >= t.length) clearInterval(typing); }, 40);
 }
-var lastSave = 0;
+var lastSave = 0, FLAT = { model: 1, tilt: 1, memphis: 1, glass: 1, map: 1 };
+function money(p) { return '$' + Math.round(p).toString().replace(/\B(?=(\d{3})+$)/g, ','); }
+function arrow(x) { return (x >= 0 ? '▲ ' : '▼ ') + Math.abs(x).toFixed(2) + '%'; }
 function ui(force) {
-  var e = eraOf(S.min), nx = ERAS[e + 1], st = stageOf(S.trouble);
-  document.body.className = (S.style === 'model' ? 'style-model' : e === 0 ? 'skin0' : e < 3 ? 'skin1' : 'skin2') + (Q.has('icon') ? ' icon' : '');
-  document.body.style.setProperty('--acc', ACCHEX[e]);
+  var e = eraOf(V.min), nx = ERAS[e + 1], st = stageOf(V.trouble), hands = S.mode === 'hands';
+  document.body.className = (FLAT[S.style] ? 'flat style-' + S.style : e === 0 ? 'skin0' : e < 3 ? 'skin1' : 'skin2') + ' m-' + S.mode + (Q.has('icon') ? ' icon' : '');
+  document.body.style.setProperty('--acc', S.style === 'tilt' ? '#e8590c' : S.style === 'memphis' ? '#ffd23f' : S.style === 'map' ? '#ffb347' : ACCHEX[e]);
   document.getElementById('eraName').textContent = ERAS[e].name;
-  document.getElementById('year').textContent = 'Year ' + (1 + Math.floor(S.min / 3));
-  var f = nx ? (S.min - ERAS[e].at) / (nx.at - ERAS[e].at) : 1;
+  document.getElementById('year').textContent = 'Year ' + (1 + Math.floor(V.min / 3));
+  var f = nx ? (V.min - ERAS[e].at) / (nx.at - ERAS[e].at) : 1, left = nx ? nx.at - V.min : 0;
   document.getElementById('prog').style.width = Math.round(f * 100) + '%';
-  document.getElementById('next').textContent = nx ? ERAS[e + 1].name + ' age in ' + fmt(nx.at - S.min) + ' off your phone' : 'The golden age. Keep it flying.';
+  document.getElementById('next').textContent = !nx ? 'The golden age. Keep it flying.' : hands ? nx.name + ' age in about ' + fmt(left / RATE / 60) + ' of steady hands' : nx.name + ' age after Bitcoin climbs ' + (left / UP).toFixed(1) + '% more';
+  var info = '';
+  if (hands) info = sensing && Date.now() - lastEvt < 2000 ? (lvl > 4 ? 'ROUGH' : 'STEADY') : 'MOTION OFF, HALF SPEED';
+  else info = btc.replay ? 'REPLAYING ' + btc.replay.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric' }) : btc.price ? 'BTC ' + money(btc.price) + '  ' + arrow(btc.pct) + ' now  ' + arrow(btc.day) + ' 24h' : btc.err ? 'NO PRICE' : 'FETCHING THE PRICE';
+  if (demo) info = hands ? 'STEADY' : 'BTC $97,412  ▲ 0.42% now  ▲ 1.80% 24h';
+  document.getElementById('infoTxt').textContent = info;
+  document.getElementById('gbar').style.width = Math.min(100, Math.round(Math.log(1 + lvl) / Math.log(40) * 100)) + '%';
   var tr = document.getElementById('trouble'); tr.classList.toggle('on', st > 0);
-  if (st > 0) { document.getElementById('troubleName').textContent = '! ' + TROUBLE[e][st - 1]; document.getElementById('troubleBar').style.width = Math.round(S.trouble / COLLAPSE * 100) + '%'; }
-  var mb = document.getElementById('main'); mb.textContent = S.watch ? "I'm back" : 'Put the phone down'; mb.classList.toggle('stop', !!S.watch);
-  var tag = document.getElementById('watchTag'); tag.classList.toggle('on', !!S.watch);
-  if (S.watch) tag.textContent = 'ON WATCH ' + fmt(S.watch.done);
+  if (st > 0) { document.getElementById('troubleName').textContent = '! ' + TROUBLE[e][st - 1]; document.getElementById('troubleBar').style.width = Math.round(V.trouble / COLLAPSE * 100) + '%'; }
+  document.getElementById('main').hidden = !(hands && !sensing && window.DeviceMotionEvent && !demo);
+  if (!hands) spark();
   if (force || !said) {
-    var msg = note || (S.watch ? 'The crew is building. Lock the screen or leave me open, and go do your thing.'
-      : st > 0 ? TROUBLE[e][st - 1] + '. Time off your phone will settle it, Captain.'
-      : S.min < 1 ? 'Land ho, Captain! Put the phone down and we will start building.'
-      : 'The crew is ready, Captain. Put the phone down and we build.');
+    var msg = note || (!hands && btc.err ? btc.err : st > 0 ? TROUBLE[e][st - 1] + '. ' + (hands ? 'Gentle hands will settle it, Captain.' : 'A rising price will settle it, Captain.')
+      : hands ? (V.min < 1 ? 'Land ho, Captain! Hold the phone gently and we will start building.' : 'The crew is building. Gently does it, Captain.')
+      : 'The crew builds when Bitcoin rises, Captain. Watch the price.');
     note = null; say(msg);
   } else if (note) { say(note); note = null; }
   if (Date.now() - lastSave > 5000) { lastSave = Date.now(); save(); }
 }
+function spark() {
+  var x = document.getElementById('spark').getContext('2d'), s = btc.series; x.clearRect(0, 0, 144, 40); if (demo) { s = []; for (var k = 0; k < 97; k++) s.push(100 + Math.sin(k / 9) * 3 + k * 0.05 + rnd(k) * 2); } if (s.length < 2) return;
+  var lo = Math.min.apply(0, s), hi = Math.max.apply(0, s); x.strokeStyle = getComputedStyle(document.body).color; x.lineWidth = 2.5; x.beginPath();
+  s.forEach(function (p, i) { var px = i / (s.length - 1) * 140 + 2, py = 36 - (p - lo) / (hi - lo || 1) * 32; if (i) x.lineTo(px, py); else x.moveTo(px, py); }); x.stroke();
+}
 
-/* sheets */
+/* ---------- sheets ---------- */
 function open(id) { document.getElementById(id).classList.add('on'); }
 Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.onclick = function () { b.closest('.sheet').classList.remove('on'); S.seenHelp = true; save(); }; });
 var STYLES = [
-  ['model', 'Projection-Mapped Model', 'A white model in a dark room. The colour of the light shows how old each building is.', true],
-  ['pixel', '16-bit Pixel RPG', 'The original. Colours get richer as the ages pass.', true],
-  ['tilt', 'Tilt-Shift Miniature', 'Coming next.', false],
-  ['memphis', 'Memphis Diorama', 'Coming next.', false],
-  ['glass', 'Glass Product Render', 'Coming next.', false],
-  ['map', '3D Map Explainer', 'Coming next.', false]
+  ['model', 'Projection-Mapped Model', 'A white model in a dark room. The colour of the light shows how old each building is.'],
+  ['tilt', 'Tilt-Shift Miniature', 'A sunny toy town seen from above, sharp in the middle and soft at the edges.'],
+  ['memphis', 'Memphis Diorama', 'Flat bright colours, ink outlines and purple shadows on warm paper.'],
+  ['glass', 'Glass Product Render', 'A city of clear glass in a black studio, lit from inside.'],
+  ['map', '3D Map Explainer', 'An island under a low sun, with roads and trouble drawn as glowing lines.'],
+  ['pixel', '16-bit Pixel RPG', 'The original. Colours get richer as the ages pass.']
 ];
-function picks() {
-  var box = document.getElementById('picks'); box.innerHTML = '';
-  STYLES.forEach(function (st) {
-    var b = document.createElement('button'); b.className = 'pick' + (S.style === st[0] ? ' on' : ''); b.disabled = !st[3];
-    b.appendChild(document.createTextNode(st[1])); var sm = document.createElement('small'); sm.textContent = st[2]; b.appendChild(sm);
-    b.onclick = function () { S.style = st[0]; save(); ui(true); draw(); picks(); };
+function pickList(boxId, items, cur, choose) {
+  var box = document.getElementById(boxId); box.innerHTML = '';
+  items.forEach(function (it) {
+    var b = document.createElement('button'); b.className = 'pick' + (cur() === it[0] ? ' on' : '');
+    b.appendChild(document.createTextNode(it[1])); var sm = document.createElement('small'); sm.textContent = it[2]; b.appendChild(sm);
+    b.onclick = function () { choose(it[0]); save(); pickList(boxId, items, cur, choose); tick(); ui(true); draw(); };
     box.appendChild(b);
   });
 }
-/* ---------- daily check-in: read the Screen Time total from a screenshot, on this phone ---------- */
-function dayKey(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-var MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
-function hasDate(text, d) { var m = MONTHS[d.getMonth()], n = d.getDate(); return new RegExp('\\b' + m.slice(0, 3) + '[a-z]*\\.?\\s+' + n + '\\b').test(text) || new RegExp('\\b' + n + '\\s+' + m.slice(0, 3)).test(text); }
-function readTotal(lines) { // the daily total is the tallest time on the page
-  var best = null, re = /(\d{1,2})\s*h(?:rs?|ours?)?\.?\s*(?:(\d{1,2})\s*m(?:ins?)?)?|(\d{1,2})\s*m(?:ins?)?\b/i;
-  lines.forEach(function (l) {
-    var t = l.text.replace(/[|\n]/g, ' ').trim(), m = re.exec(t); if (!m || /average|limit|pickups|notifications/i.test(t)) return;
-    var mins = m[3] !== undefined ? +m[3] : +m[1] * 60 + (+m[2] || 0), h = l.bbox.y1 - l.bbox.y0;
-    if (mins <= 24 * 60 && (!best || h > best.h)) best = { h: h, mins: mins };
-  });
-  return best ? best.mins : null;
-}
-var pend = null, ocrLoad = null;
-function cSay(t) { document.getElementById('cStatus').textContent = t; }
-function cButtons(yes, no) { document.getElementById('cYes').hidden = !yes; document.getElementById('cNo').hidden = !no; }
-function limits() {
-  var box = document.getElementById('lim'); box.innerHTML = '';
-  [120, 180, 240, 300].forEach(function (m) { var b = document.createElement('button'); b.textContent = m / 60 + ' hours'; if ((S.limit || 240) === m) b.className = 'on'; b.onclick = function () { S.limit = m; save(); limits(); }; box.appendChild(b); });
-}
-document.getElementById('bCheck').onclick = function () {
-  limits(); pend = null; cButtons(false, false); document.getElementById('fix').classList.remove('on');
-  cSay(S.lastCheck ? 'Last check-in counted: ' + S.lastCheck + '.' : '');
-  open('census');
+document.getElementById('bStyle').onclick = function () { pickList('picks', STYLES, function () { return S.style; }, function (v) { S.style = v; }); open('styles'); };
+document.getElementById('bMode').onclick = function () {
+  pickList('mpicks', [['hands', 'Gentle hands', 'The city builds while the app is open. Knocks, shakes and drops bring trouble, by force.'], ['btc', 'Bitcoin', 'The city builds when the live Bitcoin price rises. Trouble when it falls.']],
+    function () { return S.mode; }, function (v) { S.mode = v; said = ''; note = null; if (v === 'btc') { btc.at = 0; } });
+  open('modes');
 };
-document.getElementById('pickShot').onclick = function () { document.getElementById('shot').click(); };
-document.getElementById('shot').onchange = function () {
-  var f = this.files && this.files[0]; this.value = ''; if (!f) return;
-  cButtons(false, false); document.getElementById('fix').classList.remove('on'); cSay('Reading the screenshot. The first time takes a little while.');
-  if (!ocrLoad) ocrLoad = new Promise(function (ok, bad) { var sc = document.createElement('script'); sc.src = 'ocr/tesseract.min.js'; sc.onload = ok; sc.onerror = bad; document.head.appendChild(sc); });
-  ocrLoad.then(function () { return prep(f); }).then(function (cv2) {
-    return Tesseract.createWorker('eng', 1, { workerPath: 'ocr/worker.min.js', corePath: 'ocr/', langPath: 'ocr/', workerBlobURL: false }).then(function (w) {
-      // big headline numbers are missed at full size, so read a small copy too
-      var sm = document.createElement('canvas'); sm.width = cv2.width * 0.4 | 0; sm.height = cv2.height * 0.4 | 0; sm.getContext('2d').drawImage(cv2, 0, 0, sm.width, sm.height);
-      return w.recognize(cv2).then(function (r1) { return w.setParameters({ tessedit_pageseg_mode: '11' }).then(function () { return w.recognize(sm); }).then(function (r2) { w.terminate(); return [r1.data, r2.data]; }); });
-    });
-  }).then(function (r) { judge(r[0], r[1]); }).catch(function () { ocrLoad = null; cSay('I could not read that here. You can type the total instead.'); manual(null); });
-};
-function prep(file) { // shrink big screenshots, and turn dark mode into dark text on white
-  return new Promise(function (ok, bad) {
-    var img = new Image(); img.onload = function () {
-      var k = Math.min(1, 1300 / img.width), c2 = document.createElement('canvas'); c2.width = img.width * k | 0; c2.height = img.height * k | 0;
-      var x = c2.getContext('2d'); x.drawImage(img, 0, 0, c2.width, c2.height);
-      var id = x.getImageData(0, 0, c2.width, c2.height), d = id.data, sum = 0, i;
-      for (i = 0; i < d.length; i += 400) sum += d[i] + d[i + 1] + d[i + 2];
-      var dark = sum / (d.length / 400) / 3 < 110, r, g2, b2;
-      for (i = 0; i < d.length; i += 4) { r = d[i]; g2 = d[i + 1]; b2 = d[i + 2]; if (Math.max(r, g2, b2) - Math.min(r, g2, b2) > 60) r = g2 = b2 = dark ? 0 : 255; /* charts and icons are coloured, the words are not */ if (dark) { r = 255 - r; g2 = 255 - g2; b2 = 255 - b2; } d[i] = r; d[i + 1] = g2; d[i + 2] = b2; }
-      x.putImageData(id, 0, 0);
-      URL.revokeObjectURL(img.src); ok(c2);
-    }; img.onerror = bad; img.src = URL.createObjectURL(file);
-  });
-}
-function judge(data, small) {
-  var text = ((data.text || '') + ' ' + (small.text || '')).toLowerCase(), now = new Date(), yest = new Date(now.getTime() - 864e5), day = null, label = '';
-  if (/yesterday/.test(text) || hasDate(text, yest)) { day = dayKey(yest); label = 'yesterday'; }
-  else if (/today/.test(text) || hasDate(text, now)) {
-    if (now.getHours() < 20 && !demoTime) { cSay('That screenshot is for today, and today is not over. Swipe to yesterday, or come back after 8 pm.'); return; }
-    day = dayKey(now); label = 'today';
-  }
-  if (!day) { cSay('I cannot tell which day that is. It needs to show Yesterday, or yesterday\'s date.'); return; }
-  if (S.lastDay && day <= S.lastDay) { cSay('That day is already counted. One check-in per day.'); return; }
-  var lines = []; (data.lines || []).forEach(function (l) { lines.push(l); });
-  (small.lines || []).forEach(function (l) { lines.push({ text: l.text, bbox: { y0: l.bbox.y0 / 0.4, y1: l.bbox.y1 / 0.4 } }); });
-  var mins = readTotal(lines);
-  pend = { day: day, label: label, mins: mins, typed: false };
-  if (mins === null) { cSay('I found ' + label + ' but could not read the total. Type it in.'); manual(null); return; }
-  cSay('I read ' + fmt(mins) + ' of screen time for ' + label + '. Is that right?'); cButtons(true, true);
-}
-var demoTime = Q.has('late');
-function manual(mins) {
-  if (!pend) { var y = new Date(Date.now() - 864e5); if (S.lastDay && dayKey(y) <= S.lastDay) { cSay('Yesterday is already counted. One check-in per day.'); return; } pend = { day: dayKey(y), label: 'yesterday', mins: null }; }
-  pend.typed = true; document.getElementById('fix').classList.add('on');
-  document.getElementById('fh').value = mins === null ? '' : Math.floor(mins / 60); document.getElementById('fm').value = mins === null ? '' : mins % 60;
-  cButtons(true, false);
-}
-document.getElementById('cNo').onclick = function () { cSay('Type the total for ' + pend.label + '.'); manual(pend.mins); };
-document.getElementById('cYes').onclick = function () {
-  if (!pend) return;
-  if (pend.typed) { var h = parseInt(document.getElementById('fh').value, 10) || 0, m = parseInt(document.getElementById('fm').value, 10) || 0; pend.mins = Math.min(24 * 60, h * 60 + m); }
-  var lim = S.limit || 240, diff = lim - pend.mins, how = pend.typed ? ' (typed)' : ' (from the screenshot)';
-  S.lastDay = pend.day; S.lastCheck = fmt(pend.mins) + ' for ' + pend.day + how;
-  note = null;
-  if (diff >= 0) { var bonus = Math.min(diff, 120); chron('Check-in' + how + ': ' + fmt(pend.mins) + ' on the phone, ' + fmt(diff) + ' under the limit.'); build(bonus); if (!note) note = 'Check-in done. ' + fmt(pend.mins) + ' on the phone, ' + fmt(diff) + ' under your limit. The crew built ' + fmt(bonus) + ' extra.'; }
-  else { var over = Math.min(-diff, 45); chron('Check-in' + how + ': ' + fmt(pend.mins) + ' on the phone, ' + fmt(-diff) + ' over the limit.'); phone(over); note = 'Check-in done. ' + fmt(-diff) + ' over your limit. ' + (note || ''); }
-  pend = null; save(); document.getElementById('census').classList.remove('on'); ui(true);
-};
-document.getElementById('bStyle').onclick = function () { picks(); open('styles'); };
 document.getElementById('bHow').onclick = function () { open('how'); };
 document.getElementById('bLog').onclick = function () {
-  document.getElementById('stats').textContent = 'Off your phone: ' + fmt(S.total) + '. Phone time owned up to: ' + fmt(S.phone) + '. Furthest age: ' + ERAS[S.best].name + '.';
+  var c = city();
+  document.getElementById('stats').textContent = MODES[S.mode] + ' city. Furthest age: ' + ERAS[Math.max(c.best, eraOf(c.min))].name + '.';
   var ul = document.getElementById('log'); ul.innerHTML = '';
-  if (!S.log.length) ul.innerHTML = '<li>Nothing yet. History starts when you put the phone down.</li>';
-  S.log.forEach(function (l) { var li = document.createElement('li'); li.textContent = l.s; var sm = document.createElement('small'); sm.textContent = new Date(l.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); li.appendChild(sm); ul.appendChild(li); });
+  if (!c.log.length) ul.innerHTML = '<li>Nothing yet. History is still being made.</li>';
+  c.log.forEach(function (l) { var li = document.createElement('li'); li.textContent = l.s; var sm = document.createElement('small'); sm.textContent = new Date(l.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); li.appendChild(sm); ul.appendChild(li); });
   open('chron');
 };
 document.getElementById('reset').onclick = function () {
-  if (this.dataset.sure) { try { localStorage.removeItem(KEY); } catch (e) {} S = load(); S.seenHelp = true; save(); delete this.dataset.sure; this.textContent = 'Start over with a new land'; document.getElementById('how').classList.remove('on'); ui(true); }
+  if (this.dataset.sure) { S.city[S.mode] = fresh(); btc.queue = []; btc.at = 0; save(); delete this.dataset.sure; this.textContent = 'Start this mode over with a new land'; document.getElementById('how').classList.remove('on'); said = ''; tick(); ui(true); }
   else { this.dataset.sure = 1; this.textContent = 'Tap again to wipe this city for good'; }
 };
-document.getElementById('eraTable').innerHTML = ERAS.map(function (e) { return '<tr><td>' + e.name + '<br><span style="opacity:.75;font-size:12px">' + e.blurb + '</span></td><td>' + (e.at ? fmt(e.at) : 'start') + '</td></tr>'; }).join('');
+document.getElementById('eraTable').innerHTML = ERAS.map(function (e) { return '<tr><td>' + e.name + '<br><span style="opacity:.75;font-size:12px">' + e.blurb + '</span></td><td>Year ' + (1 + Math.floor(e.at / 3)) + '</td></tr>'; }).join('');
 
 /* ---------- pixel scene: 180 x 200, drawn small and scaled up sharp ---------- */
 var cv = document.getElementById('c'), g = cv.getContext('2d', { willReadFrequently: true }), W = 180, H = 200, frame = 0;
@@ -531,7 +499,7 @@ function rubble(x, base) { R(x - 6, base - 3, 12, 3, P.grey); R(x - 4, base - 6,
 function fire(x, y) { var f = frame & 3; R(x - 2, y - 3, 5, 3, P.red); R(x - 1, y - 5 - (f & 1), 3, 3, P.orange); R(x, y - 6 - (f >> 1), 1, 2, P.gold); smoke(x, y - 8, P.ink, x); }
 
 function scene() {
-  var e = eraOf(S.min), nx = ERAS[e + 1], f = nx ? (S.min - ERAS[e].at) / (nx.at - ERAS[e].at) : 1, st = stageOf(S.trouble), i, x;
+  var e = eraOf(V.min), nx = ERAS[e + 1], f = nx ? (V.min - ERAS[e].at) / (nx.at - ERAS[e].at) : 1, st = stageOf(V.trouble), i, x;
   frame++;
   grad(0, 120, SKY[e][0], SKY[e][1]); R(0, 120, W, 30, SKY[e][1]);
   // sun, moon, stars
@@ -613,26 +581,33 @@ function depth(e, st) {
 })();
 
 
-/* ---------- style: Projection-Mapped Model. The model is white; colour is light thrown onto it. ---------- */
+
+/* ---------- one small isometric city, drawn five ways ---------- */
 var mg = document.getElementById('m').getContext('2d'); mg.scale(2, 2);
-var ACC = ACCHEX.map(hex), RED = [255, 60, 44], TW = 50, TH = 25, ZH = 21, OY = 214, mframe = 0, house = 0.46;
+var ACC = ACCHEX.map(hex), TW = 50, TH = 25, ZH = 21, OY = 214, mframe = 0, house = 0.46, K = null;
 function iso(x, y, z) { return [180 + (x - y) * TW / 2, OY + (x + y) * TH / 2 - z * ZH]; }
-function poly(pts, css) { mg.fillStyle = css; mg.beginPath(); mg.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) mg.lineTo(pts[i][0], pts[i][1]); mg.closePath(); mg.fill(); }
-function lit(k, ndl, pr, inten) { var a = 243 * house * k, b = (0.42 + 0.58 * ndl) * inten; return 'rgb(' + Math.min(255, a + pr[0] * b | 0) + ',' + Math.min(255, a + pr[1] * b | 0) + ',' + Math.min(255, a + pr[2] * b | 0) + ')'; }
-function mbox(x0, y0, x1, y1, z0, z1, pr, it) {
-  poly([iso(x0, y1, z1), iso(x1, y1, z1), iso(x1, y1, z0), iso(x0, y1, z0)], lit(0.62, 0.95, pr, it));
-  poly([iso(x1, y0, z1), iso(x1, y1, z1), iso(x1, y1, z0), iso(x1, y0, z0)], lit(0.8, 0.2, pr, it));
-  poly([iso(x0, y0, z1), iso(x1, y0, z1), iso(x1, y1, z1), iso(x0, y1, z1)], lit(1, 0.8, pr, it));
+function path(pts) { mg.beginPath(); mg.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) mg.lineTo(pts[i][0], pts[i][1]); mg.closePath(); }
+function poly(pts, css) { mg.fillStyle = css; path(pts); mg.fill(); }
+function C(a, k) { k = k === undefined ? 1 : k; return 'rgb(' + Math.min(255, a[0] * k | 0) + ',' + Math.min(255, a[1] * k | 0) + ',' + Math.min(255, a[2] * k | 0) + ')'; }
+function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+function rgba(a, al) { return 'rgba(' + (a[0] | 0) + ',' + (a[1] | 0) + ',' + (a[2] | 0) + ',' + al + ')'; }
+function line(p, q, css, w) { mg.strokeStyle = css; mg.lineWidth = w; mg.beginPath(); mg.moveTo(p[0], p[1]); mg.lineTo(q[0], q[1]); mg.stroke(); }
+function disc(p, r, css) { mg.fillStyle = css; mg.beginPath(); mg.arc(p[0], p[1], r, 0, 7); mg.fill(); }
+function F(pts, id, info) { var c = K.face(id, info); if (!c) return; poly(pts, c); if (K.ink) { mg.strokeStyle = K.ink; mg.lineWidth = 1.1; mg.lineJoin = 'round'; mg.stroke(); } if (K.edge) K.edge(pts, id, info); }
+function box(x0, y0, x1, y1, z0, z1, info) {
+  F([iso(x0, y1, z1), iso(x1, y1, z1), iso(x1, y1, z0), iso(x0, y1, z0)], 'L', info);
+  F([iso(x1, y0, z1), iso(x1, y1, z1), iso(x1, y1, z0), iso(x1, y0, z0)], 'R', info);
+  F([iso(x0, y0, z1), iso(x1, y0, z1), iso(x1, y1, z1), iso(x0, y1, z1)], 'T', info);
 }
-function mpyr(x0, y0, x1, y1, z0, z1, pr, it) {
+function pyr(x0, y0, x1, y1, z0, z1, info) {
   var a = iso((x0 + x1) / 2, (y0 + y1) / 2, z1);
-  poly([iso(x0, y0, z0), iso(x1, y0, z0), a], lit(0.95, 0.6, pr, it)); poly([iso(x0, y0, z0), iso(x0, y1, z0), a], lit(0.9, 0.7, pr, it));
-  poly([iso(x1, y0, z0), iso(x1, y1, z0), a], lit(0.78, 0.2, pr, it)); poly([iso(x0, y1, z0), iso(x1, y1, z0), a], lit(0.64, 0.95, pr, it));
+  F([iso(x0, y0, z0), iso(x1, y0, z0), a], 'B', info); F([iso(x0, y0, z0), iso(x0, y1, z0), a], 'B', info);
+  F([iso(x1, y0, z0), iso(x1, y1, z0), a], 'PR', info); F([iso(x0, y1, z0), iso(x1, y1, z0), a], 'PL', info);
 }
-var NP = 30, RANK = [], UPG = [], prevSig = [], flash = [];
+var NP = 30, RANK = [], UPG = [], prevSig = [], flash = [], CNT = [8, 13, 18, 23, 27, 30, 30];
 (function () { var a = [], b = [], i; for (i = 0; i < NP; i++) { a.push(i); b.push(i); } a.sort(function (p, q) { return rnd(p + 7) - rnd(q + 7); }); b.sort(function (p, q) { return rnd(p + 300) - rnd(q + 300); }); for (i = 0; i < NP; i++) { RANK[a[i]] = i; UPG[b[i]] = i; flash[i] = 0; } })();
-var CNT = [8, 13, 18, 23, 27, 30, 30];
-function parts(e, i) { // massing only: boxes, pyramids, thin columns
+var ORD = []; (function () { for (var i = 0; i < NP; i++) ORD.push(i); ORD.sort(function (a, b) { return ((a / 6 | 0) + a % 6) - ((b / 6 | 0) + b % 6); }); })();
+function parts(e, i) { // massing only: boxes (b), pyramids (p), thin columns (c)
   var s = rnd(i * 3.1 + e * 7), v = i % 5, h;
   if (e === 0) return [['p', 0.3, 0, 0.35]];
   if (e === 1) return [['b', 0.22, 0, 0.3], ['p', 0.2, 0.3, 0.52]];
@@ -642,66 +617,197 @@ function parts(e, i) { // massing only: boxes, pyramids, thin columns
   if (e === 5) { h = 1.5 + s * 3; return [['b', 0.12, 0, h * 0.65], ['b', 0.2, h * 0.65, h], ['c', 0.5, 0.5, 0.03, h, h + 0.5]]; }
   h = 2.8 + s * 3.4; return [['b', 0.14, 0, h * 0.5], ['b', 0.22, h * 0.5, h * 0.8], ['b', 0.3, h * 0.8, h], ['p', 0.3, h, h + 0.9]];
 }
-function dot(x, y, z, r, css) { var p = iso(x, y, z); mg.fillStyle = css; mg.beginPath(); mg.arc(p[0], p[1], r, 0, 7); mg.fill(); }
-function model() {
-  var e = eraOf(S.min), nx = ERAS[e + 1], f = nx ? (S.min - ERAS[e].at) / (nx.at - ERAS[e].at) : 1, st = stageOf(S.trouble), i, k, p, q;
-  mframe++; house += ((S.watch ? 0.3 : 0.46) - (st === 3 ? 0.06 : 0) - house) * 0.08;
-  var acc = ACC[e], accS = acc.join(',');
-  var bg = mg.createRadialGradient(180, 250, 20, 180, 250, 330); bg.addColorStop(0, '#191a20'); bg.addColorStop(1, '#040405'); mg.fillStyle = bg; mg.fillRect(0, 0, 360, 400);
-  // the throw of the projector through the dust
-  var beam = mg.createLinearGradient(40, 0, 180, 300); beam.addColorStop(0, 'rgba(' + accS + ',0.10)'); beam.addColorStop(1, 'rgba(' + accS + ',0.0)');
-  p = iso(0, 6, 0); q = iso(6, 0, 0); poly([[20, -10], [70, -10], q, p], beam);
-  // plinth, the spill of light on it, the plate, the water
-  mbox(-0.8, -0.8, 6.8, 6.8, -9, -0.14, [0, 0, 0], 0);
-  mg.fillStyle = '#16171c'; p = [iso(-0.8, -0.8, -0.14), iso(6.8, -0.8, -0.14), iso(6.8, 6.8, -0.14), iso(-0.8, 6.8, -0.14)]; poly(p, '#16171c');
-  poly([iso(-0.8, 6.8, -0.14), iso(6.8, 6.8, -0.14), iso(6.8, 6.8, -9), iso(-0.8, 6.8, -9)], '#0c0d10'); poly([iso(6.8, -0.8, -0.14), iso(6.8, 6.8, -0.14), iso(6.8, 6.8, -9), iso(6.8, -0.8, -9)], '#111216');
-  mg.save(); p = iso(3, 3, -0.14); mg.translate(p[0], p[1]); mg.scale(1, 0.5); var sp = mg.createRadialGradient(0, 0, 120, 0, 0, 205); sp.addColorStop(0, 'rgba(' + accS + ',0.32)'); sp.addColorStop(1, 'rgba(' + accS + ',0)'); mg.fillStyle = sp; mg.beginPath(); mg.arc(0, 0, 205, 0, 7); mg.fill(); mg.restore();
-  mbox(0, 0, 6, 6, -0.14, 0, acc, 0.2);
-  poly([iso(0, 0, 0), iso(1, 0, 0), iso(1, 6, 0), iso(0, 6, 0)], 'rgb(' + (30 + 40 * house | 0) + ',' + (40 + 50 * house | 0) + ',' + (62 + 60 * house | 0) + ')');
-  mg.strokeStyle = 'rgba(120,190,255,0.35)'; mg.lineWidth = 0.7;
-  for (i = 0; i < 9; i++) { var wy = (i * 0.7 + mframe * 0.006) % 6, wx = 0.15 + rnd(i) * 0.5; p = iso(wx, wy, 0); q = iso(wx + 0.25, wy, 0); mg.beginPath(); mg.moveTo(p[0], p[1]); mg.lineTo(q[0], q[1]); mg.stroke(); }
-  if (e < 4) { var sy = 2.4 + Math.sin(mframe * 0.02) * 0.3; mbox(0.3, sy, 0.7, sy + 0.9, 0, 0.14, acc, 0.5); mpyr(0.36, sy + 0.2, 0.64, sy + 0.7, 0.14, 0.75, [255, 255, 255], 0.5); }
-  // streets drawn in light, and the small lights that walk or drive along them
-  if (e >= 2) { mg.strokeStyle = 'rgba(' + accS + ',' + (e >= 4 ? 0.4 : 0.2) + ')'; mg.lineWidth = e >= 4 ? 1 : 0.6; for (k = 1; k <= 6; k++) { p = iso(k, 0, 0); q = iso(k, 6, 0); mg.beginPath(); mg.moveTo(p[0], p[1]); mg.lineTo(q[0], q[1]); mg.stroke(); if (k < 6) { p = iso(1, k, 0); q = iso(6, k, 0); mg.beginPath(); mg.moveTo(p[0], p[1]); mg.lineTo(q[0], q[1]); mg.stroke(); } } }
-  var folk = st === 3 ? 3 : 5 + e * 3;
-  for (i = 0; i < folk; i++) { var ln = 1 + (i % 5), t = ((mframe * (0.004 + rnd(i) * 0.006) * (e >= 5 ? 2.5 : 1) * (i % 2 ? 1 : -1) + rnd(i + 20) * 5) % 5 + 5) % 5; if (i % 3) dot(1 + t, ln + 0.0, 0, e >= 5 ? 1.3 : 1, e >= 5 ? (i % 2 ? 'rgba(255,240,200,.95)' : 'rgba(255,90,80,.95)') : 'rgba(255,255,255,.8)'); else dot(ln + 1 > 6 ? 6 : ln + 1, 1 + t * 5 / 5, 0, 1, 'rgba(255,255,255,.8)'); }
-  // buildings, back to front
-  var occ = (e ? CNT[e - 1] : 3) + (CNT[e] - (e ? CNT[e - 1] : 3)) * f, order = [];
-  for (i = 0; i < NP; i++) order.push(i);
-  order.sort(function (a, b) { return ((a / 6 | 0) + a % 6) - ((b / 6 | 0) + b % 6); });
-  order.forEach(function (i) {
-    var px = 1 + (i / 6 | 0), py = i % 6, on = RANK[i] < occ, be = UPG[i] < f * NP || e === 0 ? e : e - 1;
-    var ruined = st >= 2 && rnd(i + 41) < (st === 3 ? 0.35 : 0.12), bad = rnd(i + 99) < [0, 0.2, 0.45, 0.8][st];
+function movers(e, st, step) { // small things that walk or drive along the streets
+  var out = [], n = st === 3 ? 3 : 5 + e * 3;
+  for (var i = 0; i < n; i++) { var ln = 1 + (i % 5), tt = mframe * (0.004 + rnd(i) * 0.006) * (e >= 5 ? 2.5 : 1) * (i % 2 ? 1 : -1) + rnd(i + 20) * 5; if (step) tt = Math.floor(tt * 5) / 5; var t = ((tt % 5) + 5) % 5; out.push(i % 3 ? { x: 1 + t, y: ln, i: i } : { x: ln + 1, y: 0.5 + t, i: i }); }
+  return out;
+}
+function flyers() { var out = []; for (var i = 0; i < 8; i++) { var d = i % 2 ? 1 : -1, ft = ((mframe * (0.02 + i * 0.004) * d + i * 1.7) % 7 + 7) % 7 - 0.5, fz = 5 + (i * 0.6) % 3.4, fy = 0.5 + (i * 1.3) % 5; out.push({ p: i % 2 ? iso(ft, fy, fz) : iso(1 + fy, ft, fz), q: i % 2 ? iso(ft - d * 1.1, fy, fz) : iso(1 + fy, ft - d * 1.1, fz), g: i % 2 ? iso(ft, fy, 0) : iso(1 + fy, ft, 0), i: i }); } return out; }
+function roads(css, w, from) { for (var k = from || 1; k <= 6; k++) { poly([iso(k - w, 0, 0), iso(k + w, 0, 0), iso(k + w, 6, 0), iso(k - w, 6, 0)], css); if (k < 6) poly([iso(1, k - w, 0), iso(6, k - w, 0), iso(6, k + w, 0), iso(1, k + w, 0)], css); } }
+var TREES = []; (function () { for (var i = 0; i < 70; i++) { var x = -4 + rnd(i * 2.3) * 15, y = -4 + rnd(i * 5.1 + 9) * 15; if (x < 1.3 || (x < 6.3 && y > -0.3 && y < 6.3)) continue; TREES.push({ x: x, y: y, s: 0.7 + rnd(i) * 0.6, i: i, back: y < 0 }); } TREES.sort(function (a, b) { return a.x + a.y - b.x - b.y; }); })();
+
+var SKINS = {};
+/* Projection-Mapped Model: the model is white; colour is light thrown onto it */
+SKINS.model = {
+  sh: { L: [0.62, 0.95], R: [0.8, 0.2], T: [1, 0.8], B: [0.92, 0.65], PR: [0.78, 0.2], PL: [0.64, 0.95] },
+  face: function (id, o) { var s = this.sh[id], pr = o.bad ? [255, 60, 44] : ACC[o.be], it = o.plate ? 0.2 : o.bad ? 0.7 + 0.2 * Math.sin(mframe * 0.5 + o.i) : 0.66; if (o.fl) { pr = mix(pr, [255, 255, 255], o.fl); it += o.fl * 0.5; } var a = 243 * house * s[0], b = (0.42 + 0.58 * s[1]) * it; return C([a + pr[0] * b, a + pr[1] * b, a + pr[2] * b]); },
+  bg: function (e, f, st) {
+    house += ((active ? 0.34 : 0.46) - (st === 3 ? 0.08 : 0) - house) * 0.08;
+    var accS = ACC[e].join(','), p, q, i;
+    var bg = mg.createRadialGradient(180, 250, 20, 180, 250, 330); bg.addColorStop(0, '#191a20'); bg.addColorStop(1, '#040405'); mg.fillStyle = bg; mg.fillRect(0, 0, 360, 400);
+    var beam = mg.createLinearGradient(40, 0, 180, 300); beam.addColorStop(0, 'rgba(' + accS + ',0.10)'); beam.addColorStop(1, 'rgba(' + accS + ',0)'); poly([[20, -10], [70, -10], iso(6, 0, 0), iso(0, 6, 0)], beam);
+    poly([iso(-0.8, -0.8, -0.14), iso(6.8, -0.8, -0.14), iso(6.8, 6.8, -0.14), iso(-0.8, 6.8, -0.14)], '#16171c');
+    poly([iso(-0.8, 6.8, -0.14), iso(6.8, 6.8, -0.14), iso(6.8, 6.8, -9), iso(-0.8, 6.8, -9)], '#0c0d10'); poly([iso(6.8, -0.8, -0.14), iso(6.8, 6.8, -0.14), iso(6.8, 6.8, -9), iso(6.8, -0.8, -9)], '#111216');
+    mg.save(); p = iso(3, 3, -0.14); mg.translate(p[0], p[1]); mg.scale(1, 0.5); var sp = mg.createRadialGradient(0, 0, 120, 0, 0, 205); sp.addColorStop(0, 'rgba(' + accS + ',0.32)'); sp.addColorStop(1, 'rgba(' + accS + ',0)'); mg.fillStyle = sp; mg.beginPath(); mg.arc(0, 0, 205, 0, 7); mg.fill(); mg.restore();
+    box(0, 0, 6, 6, -0.14, 0, { be: e, plate: 1, i: 0 });
+    poly([iso(0, 0, 0), iso(1, 0, 0), iso(1, 6, 0), iso(0, 6, 0)], C([30 + 40 * house, 40 + 50 * house, 62 + 60 * house]));
+    for (i = 0; i < 9; i++) { var wy = (i * 0.7 + mframe * 0.006) % 6, wx = 0.15 + rnd(i) * 0.5; line(iso(wx, wy, 0), iso(wx + 0.25, wy, 0), 'rgba(120,190,255,0.35)', 0.7); }
+    if (e >= 2) roads('rgba(' + accS + ',' + (e >= 4 ? 0.4 : 0.2) + ')', 0.02);
+    movers(e, st).forEach(function (m) { disc(iso(m.x, m.y, 0), e >= 5 ? 1.3 : 1, e >= 5 ? (m.i % 2 ? 'rgba(255,240,200,.95)' : 'rgba(255,90,80,.95)') : 'rgba(255,255,255,.8)'); });
+  },
+  air: function () { flyers().forEach(function (o) { var c = o.i % 3 ? '95,243,255' : '255,120,200', tg = mg.createLinearGradient(o.p[0], o.p[1], o.q[0], o.q[1]); tg.addColorStop(0, 'rgba(' + c + ',.9)'); tg.addColorStop(1, 'rgba(' + c + ',0)'); line(o.p, o.q, tg, 2); mg.fillStyle = '#fff'; mg.fillRect(o.p[0] - 1.5, o.p[1] - 1.5, 3, 3); }); },
+  post: function (e, st) {
+    var vg = mg.createRadialGradient(180, 230, 150, 180, 230, 300); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.7)'); mg.fillStyle = vg; mg.fillRect(0, 0, 360, 400);
+    mg.font = '9px ui-monospace, Menlo, Consolas, monospace'; mg.fillStyle = '#7d7e84'; mg.textAlign = 'right'; mg.fillText('LIGHT = AGE OF EACH BUILDING', 344, 20);
+    for (var i = 0; i <= e; i++) { mg.fillStyle = ACCHEX[i]; mg.fillRect(344 - (e + 1) * 14 + i * 14, 26, 13, 3); }
+    mg.fillStyle = '#7d7e84'; mg.fillText('OLD', 344 - (e + 1) * 14 - 5, 31); if (st) { mg.fillStyle = '#ff6a5c'; mg.fillText('RED = TROUBLE', 344, 44); } mg.textAlign = 'left';
+  }
+};
+/* Tilt-Shift Miniature: a sunny, saturated town seen from high up; time-lapse stutter; the blur band is two soft strips over the canvas */
+var T_WALL = [[[236, 226, 200]], [[150, 104, 66], [128, 88, 56]], [[244, 238, 224], [232, 220, 196]], [[176, 174, 166], [198, 190, 172]], [[166, 78, 60], [146, 92, 70], [120, 110, 104]], [[92, 150, 200], [150, 160, 170], [210, 214, 216], [70, 110, 150]], [[236, 240, 244], [150, 222, 220], [200, 210, 232]]];
+var T_ROOF = [[[196, 60, 48]], [[92, 62, 40]], [[214, 176, 84]], [[178, 84, 56]], [[70, 70, 78]], [[60, 70, 84]], [[90, 200, 210]]];
+function smokeAt(p, dark, o) { for (var k = 0; k < 4; k++) { var a = (Math.floor(mframe / 3) + k * 3 + o.i) % 12; disc([p[0] + a * 0.9, p[1] - a * 3], 2 + a * 0.35, 'rgba(' + dark + ',' + (0.55 - a * 0.04) + ')'); } disc(p, 2.2, '#ff7a1a'); }
+SKINS.tilt = {
+  sun: [0.5, -0.16], sh: { L: 1, R: 0.62, T: 1.1, B: 0.95, PR: 0.66, PL: 1.02 },
+  face: function (id, o) { var roof = id === 'B' || id === 'PR' || id === 'PL' || (id === 'T' && o.be >= 3), pal = roof ? T_ROOF[o.be] : T_WALL[o.be], c = pal[o.i % pal.length]; if (o.bad) c = mix(c, [40, 34, 30], 0.55); if (o.fl) c = mix(c, [255, 255, 255], o.fl); return C(c, this.sh[id]); },
+  edge: function (pts, id, o) { if (o.be < 4 || (id !== 'L' && id !== 'R') || o.ship) return; var n = Math.max(1, Math.round((pts[3][1] - pts[0][1]) / 6)); mg.save(); path(pts); mg.clip(); for (var k = 1; k <= n; k++) { var t = k / (n + 1); line([pts[0][0], pts[0][1] + (pts[3][1] - pts[0][1]) * t], [pts[1][0], pts[1][1] + (pts[2][1] - pts[1][1]) * t], o.be >= 5 ? 'rgba(20,40,70,.45)' : 'rgba(30,20,20,.35)', 1.6); } mg.restore(); },
+  shadow: function (pts) { poly(pts, 'rgba(20,40,70,.38)'); },
+  bg: function (e, f, st) {
+    var i, p; mg.fillStyle = e >= 5 ? '#8fa08a' : '#74b24c'; mg.fillRect(0, 0, 360, 400);
+    for (i = 0; i < 26; i++) { p = iso(-4 + rnd(i) * 15, -4 + rnd(i + 40) * 15, 0); mg.fillStyle = i % 2 ? 'rgba(255,255,160,.10)' : 'rgba(0,60,20,.10)'; mg.beginPath(); mg.ellipse(p[0], p[1], 26, 11, 0, 0, 7); mg.fill(); }
+    if (e >= 4) poly([iso(0.9, -0.3, 0), iso(6.3, -0.3, 0), iso(6.3, 6.3, 0), iso(0.9, 6.3, 0)], e >= 5 ? '#b9bcb4' : '#c9b78e');
+    poly([iso(-20, -20, 0), iso(0.85, -20, 0), iso(0.85, 30, 0), iso(-20, 30, 0)], '#2f8fd0'); poly([iso(0.85, -20, 0), iso(1.02, -20, 0), iso(1.02, 30, 0), iso(0.85, 30, 0)], '#ecd9a0');
+    for (i = 0; i < 16; i++) { var wy = ((i * 1.3 + Math.floor(mframe / 4) * 0.05) % 14) - 4, wx = -3 + rnd(i) * 3.6; line(iso(wx, wy, 0), iso(wx + 0.3, wy, 0), 'rgba(255,255,255,.55)', 1); }
+    if (e >= 1) roads(e < 4 ? '#c9aa78' : '#4a4d55', e < 4 ? 0.06 : 0.1);
+    if (e >= 5) for (i = 1; i <= 5; i++) for (var d = 1.1; d < 6; d += 0.4) line(iso(d, i, 0), iso(d + 0.18, i, 0), '#f4e9a0', 0.8);
+    movers(e, st, true).forEach(function (m) { p = iso(m.x, m.y, 0); if (e >= 4 && m.i % 2) { mg.fillStyle = 'rgba(0,20,40,.4)'; mg.fillRect(p[0] - 2, p[1], 6, 2.5); mg.fillStyle = ['#e23b2e', '#f4f4f4', '#f1c232', '#2c6fd6'][m.i % 4]; mg.fillRect(p[0] - 3, p[1] - 2.5, 6, 3); } else disc([p[0], p[1] - 1.5], 1.3, ['#e23b2e', '#fff', '#2c3e8f', '#f1c232'][m.i % 4]); });
+    this.trees(true, e);
+  },
+  trees: function (back, e) { TREES.forEach(function (t) { if (t.back !== back || (e >= 5 && t.i % 2)) return; var p = iso(t.x, t.y, 0), r = 5.5 * t.s; mg.fillStyle = 'rgba(20,40,70,.35)'; mg.beginPath(); mg.ellipse(p[0] + r * 0.9, p[1] + 1, r, r * 0.45, 0, 0, 7); mg.fill(); disc([p[0], p[1] - r * 0.8], r, '#2f7d32'); disc([p[0] - r * 0.3, p[1] - r * 1.1], r * 0.6, '#5cab45'); }); },
+  after: function (o, top) { if (o.bad) smokeAt(top, '40,40,44', o); else if (o.be === 4 && o.i % 5 < 2) { for (var k = 0; k < 3; k++) { var a = (Math.floor(mframe / 3) + k * 4 + o.i) % 12; disc([top[0] + a * 0.8, top[1] - a * 2.6], 2 + a * 0.3, 'rgba(235,235,235,' + (0.5 - a * 0.04) + ')'); } } },
+  front: function (e) { this.trees(false, e); },
+  air: function () { flyers().forEach(function (o) { mg.fillStyle = 'rgba(20,40,70,.3)'; mg.fillRect(o.g[0] + 30, o.g[1] - 2, 7, 3); mg.fillStyle = '#f6f6f2'; mg.fillRect(o.p[0] - 4, o.p[1] - 2, 8, 3.5); mg.fillStyle = ['#e23b2e', '#18a8b0', '#f1c232'][o.i % 3]; mg.fillRect(o.p[0] - 2, o.p[1] - 3.5, 4, 2); }); },
+  post: function (e, st) {
+    for (var i = 0; i < 3; i++) { var x = ((mframe * 0.5 + i * 190) % 620) - 130; mg.fillStyle = st ? 'rgba(10,20,40,.28)' : 'rgba(10,30,60,.13)'; mg.beginPath(); mg.ellipse(x, 110 + i * 120, 95, 40, 0.2, 0, 7); mg.fill(); }
+    var g = mg.createLinearGradient(0, 0, 360, 400); g.addColorStop(0, 'rgba(255,230,170,.16)'); g.addColorStop(1, 'rgba(255,230,170,0)'); mg.fillStyle = g; mg.fillRect(0, 0, 360, 400);
+    var vg = mg.createRadialGradient(180, 210, 170, 180, 210, 320); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,10,20,.35)'); mg.fillStyle = vg; mg.fillRect(0, 0, 360, 400);
+  }
+};
+/* Memphis Diorama: flat colour, indigo ink, hard purple shadows with halftone, small patterns, a grainy frame on warm paper */
+var M_PAL = [[255, 90, 95], [255, 210, 63], [61, 125, 255], [255, 143, 199], [46, 196, 182], [255, 159, 28], [201, 182, 255], [255, 252, 244]], INK = '#25214A', dotPat = null;
+SKINS.memphis = {
+  ink: INK, sun: [0.42, -0.14],
+  face: function (id, o) { var c = M_PAL[(o.i * 3 + o.be + (id === 'B' || id === 'PR' || id === 'PL' ? 2 : 0)) % 8]; if (o.bad) c = [150, 146, 170]; if (o.fl) c = mix(c, [255, 255, 255], o.fl); if (id === 'T' || id === 'B') return C(c, 1.1); if (id === 'L' || id === 'PL') return C(c); return C([c[0] * 0.70, c[1] * 0.58, c[2] * 0.90]); },
+  edge: function (pts, id, o) { if (id !== 'L' || o.ship || o.i % 3) return; mg.save(); path(pts); mg.clip(); mg.fillStyle = 'rgba(37,33,74,.85)'; for (var y = pts[0][1] + 4; y < pts[3][1] + 12; y += 6) for (var x = pts[0][0] + 3 + ((y / 6 | 0) % 2) * 3; x < pts[1][0]; x += 6) mg.fillRect(x, y, 1.6, 1.6); mg.restore(); },
+  shadow: function (pts) { poly(pts, '#8d84c4'); if (!dotPat) { var pc = document.createElement('canvas'); pc.width = pc.height = 8; var x = pc.getContext('2d'); x.fillStyle = '#b9b2e4'; x.beginPath(); x.arc(2, 2, 1.3, 0, 7); x.arc(6, 6, 1.3, 0, 7); x.fill(); dotPat = mg.createPattern(pc, 'repeat'); } mg.fillStyle = dotPat; mg.fill(); },
+  bg: function (e, f, st) {
+    var i, p; mg.fillStyle = '#bfe8d2'; mg.fillRect(0, 0, 360, 400);
+    for (i = 0; i < 90; i++) { p = iso(-4 + rnd(i * 1.7) * 15, -4 + rnd(i * 3.3 + 4) * 15, 0); mg.fillStyle = ['#ff8fc7', '#ffd23f', '#3d7dff', '#fff'][i % 4]; mg.save(); mg.translate(p[0], p[1]); mg.rotate(i); mg.fillRect(-2, -1, 4, 2); mg.restore(); }
+    poly([iso(-20, -20, 0), iso(0.9, -20, 0), iso(0.9, 30, 0), iso(-20, 30, 0)], '#3d7dff'); line(iso(0.9, -20, 0), iso(0.9, 30, 0), INK, 1.4);
+    mg.strokeStyle = '#fff'; mg.lineWidth = 1.3; for (i = 0; i < 10; i++) { var wy = ((i * 1.5 + mframe * 0.004) % 13) - 4; mg.beginPath(); for (var k = 0; k < 7; k++) { p = iso(-2.6 + k * 0.32 + (i % 2) * 0.9, wy + (k % 2) * 0.25, 0); if (k) mg.lineTo(p[0], p[1]); else mg.moveTo(p[0], p[1]); } mg.stroke(); }
+    if (e >= 1) roads(e < 4 ? '#fff3d6' : '#c9b6ff', 0.08);
+    movers(e, st).forEach(function (m) { p = iso(m.x, m.y, 0); disc([p[0], p[1] - 2], 2.2, M_PAL[m.i % 7] ? C(M_PAL[m.i % 7]) : '#fff'); mg.strokeStyle = INK; mg.lineWidth = 0.9; mg.stroke(); });
+    this.trees(true);
+  },
+  trees: function (back) { TREES.forEach(function (t) { if (t.back !== back || t.i % 3 === 0) return; var p = iso(t.x, t.y, 0), r = 5 * t.s; mg.fillStyle = '#8d84c4'; mg.beginPath(); mg.ellipse(p[0] + r, p[1] + 1, r, r * 0.4, 0, 0, 7); mg.fill(); line(p, [p[0], p[1] - r * 1.4], INK, 1.2); disc([p[0], p[1] - r * 1.8], r, ['#2ec4b6', '#ff8fc7', '#3fbf6a'][t.i % 3]); mg.strokeStyle = INK; mg.lineWidth = 1.1; mg.stroke(); }); },
+  after: function (o, top) { if (!o.bad) return; var y = top[1] - 8 - (mframe >> 2 & 1) * 2; mg.strokeStyle = INK; mg.lineWidth = 1.6; mg.beginPath(); mg.moveTo(top[0] - 6, y); mg.lineTo(top[0] - 2, y - 5); mg.lineTo(top[0] + 2, y); mg.lineTo(top[0] + 6, y - 5); mg.stroke(); poly([[top[0] - 4, y - 8], [top[0] + 4, y - 8], [top[0], y - 15]], '#ff5a5f'); mg.strokeStyle = INK; mg.lineWidth = 1; mg.stroke(); },
+  front: function () { this.trees(false); },
+  air: function () { flyers().forEach(function (o) { mg.fillStyle = '#8d84c4'; mg.beginPath(); mg.ellipse(o.g[0] + 26, o.g[1], 5, 2, 0, 0, 7); mg.fill(); mg.fillStyle = C(M_PAL[o.i % 7]); mg.beginPath(); mg.ellipse(o.p[0], o.p[1], 6, 3, 0, 0, 7); mg.fill(); mg.strokeStyle = INK; mg.lineWidth = 1.1; mg.stroke(); }); },
+  post: function (e, st) {
+    var i, x, y;
+    for (i = 0; i < 3; i++) { x = ((mframe * 0.25 + i * 170) % 520) - 80; y = 70 + i * 34; mg.fillStyle = st >= 2 ? '#5b5690' : '#fff'; mg.beginPath(); mg.arc(x, y, 9, 0, 7); mg.arc(x + 12, y - 4, 11, 0, 7); mg.arc(x + 25, y, 9, 0, 7); mg.fill(); mg.strokeStyle = INK; mg.lineWidth = 1.1; mg.stroke(); mg.fillRect(x, y - 5, 25, 10); }
+    for (i = 0; i < 4; i++) { x = ((mframe * 0.7 + i * 95) % 420) - 30; y = 120 + i * 22 + Math.sin(mframe * 0.1 + i) * 4; mg.strokeStyle = INK; mg.lineWidth = 1.2; mg.beginPath(); mg.moveTo(x - 4, y - 2); mg.lineTo(x, y + 1); mg.lineTo(x + 4, y - 2); mg.stroke(); }
+    // the frame: an organic blob of picture on warm paper, its edge dissolving into grain
+    mg.fillStyle = '#fbf6ea'; mg.beginPath(); mg.rect(0, 0, 360, 400);
+    for (i = 0; i <= 80; i++) { var a = i / 80 * Math.PI * 2, r = 1 + 0.035 * Math.sin(a * 3 + 1) + 0.02 * Math.sin(a * 7), cx = Math.cos(a), cy = Math.sin(a), s = Math.pow(Math.pow(Math.abs(cx), 2.6) + Math.pow(Math.abs(cy), 2.6), -1 / 2.6); x = 180 + cx * s * 166 * r; y = 196 + cy * s * 176 * r; if (i) mg.lineTo(x, y); else mg.moveTo(x, y); }
+    mg.fill('evenodd');
+    for (i = 0; i < 700; i++) { a = rnd(i) * Math.PI * 2; cx = Math.cos(a); cy = Math.sin(a); s = Math.pow(Math.pow(Math.abs(cx), 2.6) + Math.pow(Math.abs(cy), 2.6), -1 / 2.6); r = (1 + 0.035 * Math.sin(a * 3 + 1) + 0.02 * Math.sin(a * 7)) * (1 - rnd(i + 900) * rnd(i + 500) * 0.12); mg.fillRect(180 + cx * s * 166 * r, 196 + cy * s * 176 * r, 1.6, 1.6); }
+    disc([24, 388], 5, '#ffd23f'); poly([[38, 393], [48, 393], [43, 383]], '#ff8fc7'); mg.strokeStyle = '#3d7dff'; mg.lineWidth = 2.2; mg.beginPath(); mg.moveTo(56, 391); mg.lineTo(61, 385); mg.lineTo(66, 391); mg.lineTo(71, 385); mg.lineTo(76, 391); mg.stroke();
+  }
+};
+/* Glass Product Render: clear and frosted glass in a black studio, lit from inside, one accent colour, rainbow edges */
+SKINS.glass = {
+  face: function (id, o) { var a = { T: 0.16, L: 0.05, R: 0.10, B: 0.10, PR: 0.08, PL: 0.05 }[id]; if (o.be < o.e) a = a * 1.6 + 0.08; if (o.plate) a = 0.05; if (o.fl) a += o.fl * 0.4; return o.bad ? 'rgba(255,70,50,' + (a + 0.06) + ')' : 'rgba(235,245,255,' + a + ')'; },
+  edge: function (pts, id, o) { mg.globalCompositeOperation = 'lighter'; mg.lineWidth = 0.8; mg.save(); mg.translate(-0.8, 0); path(pts); mg.strokeStyle = 'rgba(255,70,70,.32)'; mg.stroke(); mg.translate(1.6, 0); path(pts); mg.strokeStyle = 'rgba(70,130,255,.32)'; mg.stroke(); mg.restore(); path(pts); mg.strokeStyle = 'rgba(255,255,255,' + (o.plate ? 0.35 : 0.6) + ')'; mg.stroke(); mg.globalCompositeOperation = 'source-over'; },
+  shadow: function (pts, o) { var p = iso(o.px + 0.5, o.py + 0.5, 0), r = 10 + o.h * 3; mg.globalCompositeOperation = 'lighter'; mg.lineWidth = 1; [['255,60,60', -1.2], ['80,255,140', 0], ['70,120,255', 1.2]].forEach(function (c) { mg.strokeStyle = 'rgba(' + c[0] + ',.13)'; mg.beginPath(); mg.ellipse(p[0] + 4, p[1] + 2, r + c[1], (r + c[1]) * 0.5, 0, 0, 7); mg.stroke(); }); mg.globalCompositeOperation = 'source-over'; },
+  bg: function (e, f, st) {
+    mg.fillStyle = '#000'; mg.fillRect(0, 0, 360, 400);
+    var g = mg.createRadialGradient(180, 250, 10, 180, 250, 260); g.addColorStop(0, '#1c1d21'); g.addColorStop(1, '#000'); mg.fillStyle = g; mg.fillRect(0, 0, 360, 400);
+    box(0, 0, 6, 6, -0.2, 0, { be: e, e: e, plate: 1, i: 0 });
+    var acc = st ? [255, 70, 50] : ACC[e];
+    for (var i = 0; i < 8; i++) { var wy = (i * 0.8 + mframe * 0.004) % 6; line(iso(0.15, wy, 0), iso(0.85, wy, 0), rgba(acc, 0.3), 0.8); }
+    for (var k = 1; k <= 6; k++) { line(iso(k, 0, 0), iso(k, 6, 0), 'rgba(255,255,255,.13)', 0.6); if (k < 6) line(iso(1, k, 0), iso(6, k, 0), 'rgba(255,255,255,.13)', 0.6); }
+    movers(e, st).forEach(function (m) { disc(iso(m.x, m.y, 0), 1.2, 'rgba(255,255,255,.85)'); });
+  },
+  after: function (o, top, base) { // light travelling inside the object
+    var acc = o.bad ? [255, 70, 50] : ACC[o.be], t = ((mframe * 0.03 + o.i * 0.37) % 1), tip = [top[0], top[1] + 3], bs = [base[0], base[1] - 2];
+    mg.globalCompositeOperation = 'lighter'; mg.shadowColor = C(acc); mg.shadowBlur = 8; line(bs, tip, rgba(acc, o.bad ? 0.5 + 0.4 * Math.sin(mframe * 0.6 + o.i) : 0.75), 1.6);
+    disc([bs[0] + (tip[0] - bs[0]) * t, bs[1] + (tip[1] - bs[1]) * t], 2.2, '#fff'); mg.shadowBlur = 0; mg.globalCompositeOperation = 'source-over';
+  },
+  air: function () { flyers().forEach(function (o) { var tg = mg.createLinearGradient(o.p[0], o.p[1], o.q[0], o.q[1]); tg.addColorStop(0, 'rgba(255,255,255,.9)'); tg.addColorStop(1, 'rgba(255,255,255,0)'); line(o.p, o.q, tg, 1.2); disc(o.p, 2.6, 'rgba(235,245,255,.35)'); mg.strokeStyle = '#fff'; mg.lineWidth = 0.7; mg.stroke(); }); },
+  post: function () { // a strip light sweeping past
+    var x = ((mframe * 1.2) % 700) - 170, g = mg.createLinearGradient(x, 0, x + 110, 60); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,.10)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    mg.globalCompositeOperation = 'lighter'; mg.fillStyle = g; mg.fillRect(0, 0, 360, 400); mg.globalCompositeOperation = 'source-over';
+    var vg = mg.createRadialGradient(180, 240, 140, 180, 240, 300); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.85)'); mg.fillStyle = vg; mg.fillRect(0, 0, 360, 400);
+  }
+};
+/* 3D Map Explainer: an island under a low warm sun, a sea coloured by depth, and one glowing layer for what is happening */
+var COAST = []; (function () { for (var i = 0; i < 48; i++) { var a = i / 48 * Math.PI * 2, cx = Math.cos(a), cy = Math.sin(a), s = Math.pow(Math.pow(Math.abs(cx), 4) + Math.pow(Math.abs(cy), 4), -0.25), r = 4.1 + rnd(i * 1.9) * 0.7 + Math.sin(a * 5) * 0.25; COAST.push([3.6 + cx * s * r * (cx < 0 ? 0.72 : 1), 3 + cy * s * r]); } })();
+function glow(p, q, a, al, w) { mg.globalCompositeOperation = 'lighter'; mg.shadowColor = C(a); mg.shadowBlur = 6; line(p, q, rgba(a, al), w); mg.shadowBlur = 0; mg.globalCompositeOperation = 'source-over'; }
+SKINS.map = {
+  sun: [0.95, -0.3], sh: { L: 1.06, R: 0.5, T: 0.95, B: 0.9, PR: 0.52, PL: 1.04 },
+  face: function (id, o) { var c = o.be >= 5 ? [214, 214, 210] : o.be >= 3 ? [204, 190, 168] : [196, 172, 138]; if (id === 'B' || id === 'PR' || id === 'PL') c = [176, 120, 88]; if (o.fl) c = mix(c, [255, 240, 200], o.fl); c = C(c, this.sh[id]); return c; },
+  shadow: function (pts) { poly(pts, 'rgba(24,22,48,.42)'); },
+  bg: function (e, f, st) {
+    var i, p, g = mg.createRadialGradient(190, 290, 60, 190, 290, 330); g.addColorStop(0, '#2f8f95'); g.addColorStop(0.45, '#1c5a78'); g.addColorStop(1, '#0a1c3c'); mg.fillStyle = g; mg.fillRect(0, 0, 360, 400);
+    mg.strokeStyle = 'rgba(160,220,230,.10)'; mg.lineWidth = 0.7; for (i = 1; i < 5; i++) { mg.beginPath(); COAST.forEach(function (c, k) { p = iso(3.6 + (c[0] - 3.6) * (1 + i * 0.22), 3 + (c[1] - 3) * (1 + i * 0.22), 0); if (k) mg.lineTo(p[0], p[1]); else mg.moveTo(p[0], p[1]); }); mg.closePath(); mg.stroke(); }
+    var land = COAST.map(function (c) { return iso(c[0], c[1], 0); });
+    mg.save(); mg.translate(0, 3); poly(land, '#0d3350'); mg.restore(); poly(land, '#e6d6a6');
+    mg.save(); mg.translate(0, -1.5); path(COAST.map(function (c) { return iso(3.6 + (c[0] - 3.6) * 0.95, 3 + (c[1] - 3) * 0.95, 0); })); mg.fillStyle = e >= 5 ? '#a9a184' : '#8f9a62'; mg.fill(); mg.clip();
+    for (i = 0; i < 60; i++) { p = iso(-1 + rnd(i * 2.1) * 10, -2 + rnd(i * 4.7) * 10, 0); mg.fillStyle = ['rgba(196,170,110,.35)', 'rgba(70,100,50,.30)', 'rgba(150,130,90,.3)'][i % 3]; mg.beginPath(); mg.ellipse(p[0], p[1], 16 + rnd(i) * 14, 6 + rnd(i + 3) * 5, rnd(i) * 3, 0, 7); mg.fill(); }
+    mg.restore();
+    // relief at the back of the island, stood up by the low sun
+    [[2.2, -0.9, 1.5], [3.6, -1.3, 2.1], [5.2, -1.0, 1.7], [6.4, -0.4, 1.1], [1.2, -0.5, 0.9]].forEach(function (h) { var b = iso(h[0], h[1], 0), hh = h[2] * 20, w = h[2] * 26; poly([[b[0] - w, b[1]], [b[0] - w * 0.2, b[1] - hh], [b[0] + w * 0.15, b[1]]], '#c9a97a'); poly([[b[0] - w * 0.2, b[1] - hh], [b[0] + w, b[1]], [b[0] + w * 0.15, b[1]]], '#5d5560'); if (h[2] > 1.6) poly([[b[0] - w * 0.38, b[1] - hh * 0.78], [b[0] - w * 0.2, b[1] - hh], [b[0], b[1] - hh * 0.78]], '#f3efe6'); });
+    var amber = [255, 190, 90];
+    if (e >= 1) { roads('rgba(46,36,30,.8)', 0.07); for (var k = 1; k <= 6; k++) { glow(iso(k, 0.1, 0), iso(k, 5.9, 0), amber, e >= 4 ? 0.8 : 0.4, 1); if (k < 6) glow(iso(1.1, k, 0), iso(5.9, k, 0), amber, e >= 4 ? 0.8 : 0.4, 1); } }
+    movers(e, st).forEach(function (m) { mg.globalCompositeOperation = 'lighter'; disc(iso(m.x, m.y, 0), 1.8, 'rgba(255,240,200,.9)'); mg.globalCompositeOperation = 'source-over'; });
+    // the sea lane
+    mg.setLineDash([5, 4]); glow(iso(-3.5, -2, 0), iso(-1.2, 9, 0), [120, 230, 255], 0.5, 1); mg.setLineDash([]);
+    var t = (mframe * 0.002) % 1; p = iso(-3.5 + 2.3 * t, -2 + 11 * t, 0); glow(p, iso(-3.5 + 2.3 * (t - 0.06), -2 + 11 * (t - 0.06), 0), [255, 255, 255], 0.6, 1.6); disc(p, 2, '#fff');
+  },
+  after: function (o, top, base) { if (o.bad) { var r = 9 + ((mframe * 0.4 + o.i * 3) % 12); mg.globalCompositeOperation = 'lighter'; mg.strokeStyle = 'rgba(255,60,40,' + (1 - (r - 9) / 12) + ')'; mg.lineWidth = 1.5; mg.beginPath(); mg.ellipse(base[0], base[1], r, r * 0.5, 0, 0, 7); mg.stroke(); mg.globalCompositeOperation = 'source-over'; } else if (o.be === o.e && o.e > 0) { var g = mg.createLinearGradient(0, top[1], 0, top[1] - 16); g.addColorStop(0, rgba(ACC[o.e], 0.9)); g.addColorStop(1, rgba(ACC[o.e], 0)); mg.globalCompositeOperation = 'lighter'; line(top, [top[0], top[1] - 16], g, 2); mg.globalCompositeOperation = 'source-over'; } },
+  air: function () { flyers().forEach(function (o) { glow(o.p, o.q, [120, 240, 255], 0.9, 1.4); mg.setLineDash([1, 3]); line(o.p, o.g, 'rgba(120,240,255,.35)', 0.6); mg.setLineDash([]); disc(o.p, 1.6, '#fff'); }); },
+  post: function (e, st) {
+    var vg = mg.createRadialGradient(180, 230, 150, 180, 230, 310); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(4,10,30,.6)'); mg.fillStyle = vg; mg.fillRect(0, 0, 360, 400);
+    var g = mg.createLinearGradient(0, 0, 300, 300); g.addColorStop(0, 'rgba(255,170,90,.18)'); g.addColorStop(1, 'rgba(255,170,90,0)'); mg.fillStyle = g; mg.fillRect(0, 0, 360, 400);
+    mg.font = '9px ui-monospace, Menlo, Consolas, monospace'; mg.fillStyle = 'rgba(241,233,216,.75)'; mg.fillText('LANDFALL BAY', 16, 22); mg.fillStyle = 'rgba(241,233,216,.5)'; mg.fillText('HEIGHTS ×3 · GLOW = NEW THIS AGE' + (st ? ' · RED = TROUBLE' : ''), 16, 34);
+    line([338, 36], [338, 16], 'rgba(241,233,216,.7)', 1); poly([[334, 22], [338, 12], [342, 22]], 'rgba(241,233,216,.7)'); mg.fillText('N', 335, 46);
+  }
+};
+
+function isoScene() {
+  K = SKINS[S.style] || SKINS.model;
+  var e = eraOf(V.min), nx = ERAS[e + 1], f = nx ? (V.min - ERAS[e].at) / (nx.at - ERAS[e].at) : 1, st = stageOf(V.trouble), occ = (e ? CNT[e - 1] : 3) + (CNT[e] - (e ? CNT[e - 1] : 3)) * f, B = [];
+  mframe++; mg.globalAlpha = 1; mg.globalCompositeOperation = 'source-over';
+  K.bg(e, f, st);
+  ORD.forEach(function (i) {
+    var on = RANK[i] < occ, be = UPG[i] < f * NP || e === 0 ? e : e - 1, ruined = st >= 2 && rnd(i + 41) < (st === 3 ? 0.35 : 0.12), bad = rnd(i + 99) < [0, 0.2, 0.45, 0.8][st];
     var sig = on ? be * 10 + (ruined ? 1 : 0) : -1; if (prevSig[i] !== undefined && prevSig[i] !== sig) flash[i] = 10; prevSig[i] = sig; if (flash[i] > 0) flash[i]--;
     if (!on) return;
-    var pr = bad ? RED : ACC[be], it = bad ? 0.7 + 0.2 * Math.sin(mframe * 0.5 + i) : 0.66, fl = flash[i] / 10;
-    if (fl) { pr = [pr[0] + (255 - pr[0]) * fl, pr[1] + (255 - pr[1]) * fl, pr[2] + (255 - pr[2]) * fl]; it += fl * 0.5; }
-    var zs = ruined ? 0.2 : 1;
-    parts(be, i).forEach(function (a) {
-      if (a[0] === 'b') mbox(px + a[1], py + a[1], px + 1 - a[1], py + 1 - a[1], a[2] * zs, a[3] * zs, pr, it);
-      else if (a[0] === 'p') mpyr(px + a[1], py + a[1], px + 1 - a[1], py + 1 - a[1], a[2] * zs, a[3] * zs, pr, it);
-      else mbox(px + a[1] - a[3], py + a[2] - a[3], px + a[1] + a[3], py + a[2] + a[3], a[4] * zs, a[5] * zs, pr, it);
-    });
+    var ps = parts(be, i), zs = ruined ? 0.2 : 1, h = 0; ps.forEach(function (a) { h = Math.max(h, (a[0] === 'c' ? a[5] : a[3]) * zs); });
+    B.push({ i: i, px: 1 + (i / 6 | 0), py: i % 6, be: be, e: e, bad: bad, ruined: ruined, fl: flash[i] / 10, ps: ps, zs: zs, h: h });
   });
-  // flying cars: lights with tails, above the roofs
-  if (e === 6) for (i = 0; i < 8; i++) { var d = i % 2 ? 1 : -1, ft = ((mframe * (0.02 + i * 0.004) * d + i * 1.7) % 7 + 7) % 7 - 0.5, fz = 5 + (i * 0.6) % 3.4, fy = 0.5 + (i * 1.3) % 5, c = i % 3 ? '95,243,255' : '255,120,200';
-    p = i % 2 ? iso(ft, fy, fz) : iso(1 + fy, ft, fz); q = i % 2 ? iso(ft - d * 1.1, fy, fz) : iso(1 + fy, ft - d * 1.1, fz);
-    var tg = mg.createLinearGradient(p[0], p[1], q[0], q[1]); tg.addColorStop(0, 'rgba(' + c + ',.9)'); tg.addColorStop(1, 'rgba(' + c + ',0)'); mg.strokeStyle = tg; mg.lineWidth = 2; mg.beginPath(); mg.moveTo(p[0], p[1]); mg.lineTo(q[0], q[1]); mg.stroke(); mg.fillStyle = '#fff'; mg.fillRect(p[0] - 1.5, p[1] - 1.5, 3, 3); }
-  // room: vignette, quiet identity label, legend
-  var vg = mg.createRadialGradient(180, 230, 150, 180, 230, 300); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.7)'); mg.fillStyle = vg; mg.fillRect(0, 0, 360, 400);
-  if (Q.has('icon')) return;
-  mg.font = '9px ui-monospace, Menlo, Consolas, monospace'; mg.textBaseline = 'alphabetic';
-  mg.fillStyle = '#7d7e84'; mg.textAlign = 'right'; mg.fillText('LIGHT = AGE OF EACH BUILDING', 344, 20);
-  for (i = 0; i <= e; i++) { mg.fillStyle = ACCHEX[i]; mg.fillRect(344 - (e + 1) * 14 + i * 14, 26, 13, 3); }
-  mg.fillStyle = '#7d7e84'; mg.fillText('OLD', 344 - (e + 1) * 14 - 5, 31); if (st) { mg.fillStyle = '#ff6a5c'; mg.fillText('RED = TROUBLE', 344, 44); }
-  mg.textAlign = 'left';
+  if (K.shadow) B.forEach(function (o) { var hh = Math.min(o.h, 3.2), dx = K.sun ? K.sun[0] * hh : 0, dy = K.sun ? K.sun[1] * hh : 0, a = 0.16, x0 = o.px + a, x1 = o.px + 1 - a, y0 = o.py + a, y1 = o.py + 1 - a; K.shadow([iso(x0, y0, 0), iso(x0, y1, 0), iso(x1, y1, 0), iso(x1 + dx, y1 + dy, 0), iso(x1 + dx, y0 + dy, 0), iso(x0 + dx, y0 + dy, 0)], o); });
+  if (e < 4) { var sy = 2.4 + Math.sin(mframe * 0.02) * 0.3, sh = { i: 7, be: e, e: e, ship: 1 }; box(0.3, sy, 0.7, sy + 0.9, 0, 0.14, sh); pyr(0.36, sy + 0.2, 0.64, sy + 0.7, 0.14, 0.75, sh); }
+  B.forEach(function (o) {
+    o.ps.forEach(function (a) {
+      if (a[0] === 'b') box(o.px + a[1], o.py + a[1], o.px + 1 - a[1], o.py + 1 - a[1], a[2] * o.zs, a[3] * o.zs, o);
+      else if (a[0] === 'p') pyr(o.px + a[1], o.py + a[1], o.px + 1 - a[1], o.py + 1 - a[1], a[2] * o.zs, a[3] * o.zs, o);
+      else box(o.px + a[1] - a[3], o.py + a[2] - a[3], o.px + a[1] + a[3], o.py + a[2] + a[3], a[4] * o.zs, a[5] * o.zs, o);
+    });
+    if (K.after) K.after(o, iso(o.px + 0.5, o.py + 0.5, o.h), iso(o.px + 0.5, o.py + 0.5, 0));
+  });
+  if (K.front) K.front(e, st);
+  if (e === 6 && st < 3) K.air(e, st);
+  if (!Q.has('icon')) K.post(e, st); else if (K === SKINS.memphis) K.post(e, st);
 }
-function draw() { if (S.style === 'model') model(); else scene(); }
+function draw() { if (S.style === 'pixel') scene(); else isoScene(); }
 var beat = 0;
-if (S.watch && !document.hidden) comeBack(Date.now());
-ui(true); draw();
-setInterval(function () { if (document.hidden) return; beat++; if (S.style === 'model') model(); else if (beat % 2 === 0) scene(); }, 62);
-setInterval(tick, 1000);
+if (demo) active = true;
+if (window.DeviceMotionEvent) try { startMotion(); } catch (err) {} // works at once where no tap is needed; iPhone waits for the button
+tick(); ui(true); draw();
+setInterval(function () { if (document.hidden) return; beat++; if (S.style !== 'pixel') isoScene(); else if (beat % 2 === 0) scene(); }, 62);
+setInterval(tick, 200);
 if (!S.seenHelp && !Q.has('icon')) open('how');
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
 })();

@@ -1,7 +1,7 @@
 {
   "name": "Landfall",
   "short_name": "Landfall",
-  "description": "Put your phone down and your explorers build a city through the ages. Pick it up and trouble starts.",
+  "description": "Explorers land and build a city through the ages. Handle your phone gently, or let Bitcoin decide.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
